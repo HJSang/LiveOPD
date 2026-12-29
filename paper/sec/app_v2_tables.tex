@@ -1,0 +1,236 @@
+\clearpage
+\subsection{Complete Per-Run Results and Diagnostic Tables}
+\label{app:v2-tables}
+
+For full auditability, Tables~\ref{tab:p1_main}--\ref{tab:h200_full} record every individual run, benchmark split, drift quantile, and H200 timing row summarized in Sections~\ref{sec:phenomenology}--\ref{sec:recipe} of the main text.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{\textbf{Complete Pair~1 per-run results (36 full-epoch $\mathrm{LR}=10^{-6}$ runs).} \texttt{Qwen3-4B-RL-Math}$\to$\texttt{Qwen3-1.7B}, $279$ steps, \texttt{\textbackslash boxed\{\}} (five $\mathrm{LR}\in\{3\times10^{-6},10^{-5}\}$ controls in Table~\ref{tab:lr3e6}). Parentheses show eval caps out of $3{,}600$ trials (32k limit). Init $34.95\%$, teacher $80.57\%$, gap $45.62$ pp. Non-\texttt{N2} rows are accuracy-only.}
+\label{tab:p1_main}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Arm (Node, Seed) & @93 (caps) & @186 (caps) & @279 (caps) & Rec.\ (\%) & @279 (A24 / A25 / AMC / M500) & Note \\
+\midrule
+\texttt{sync\_a1} (\texttt{N2}, s1234, $U=1$) & 67.47\% (33) & 66.15\% (18) & \textbf{66.58\%} (14) & 69.3 & 49.17 / 40.83 / 86.25 / 90.05 & $1.00\times$ H200 anchor \\
+\texttt{sync\_a1} (\texttt{GB3}, s1235, $U=1$) & --- & 67.49\% (15) & 66.77\% (15) & 69.8 & 50.62 / 39.38 / 87.03 / 90.05 & 2nd seed sync \texttt{a1} \\
+\texttt{sync\_a125} (\texttt{N2}, s1234, $U=1$) & 67.28\% (36) & 66.66\% (16) & 66.37\% (14) & 68.9 & 49.79 / 39.79 / 86.25 / 89.65 & $-0.66$ pp vs.\ \texttt{N2} \texttt{a125} \\
+\texttt{sync\_a125} (\texttt{GB3}, s1235, $U=1$) & --- & 66.01\% (15) & 66.66\% (17) & 69.5 & 48.96 / 39.58 / 88.28 / 89.80 & $-0.11$ pp vs.\ \texttt{GB3} \texttt{sync\_a1} \\
+\midrule
+\texttt{async\_a0} (\texttt{N2}, s1234) & 66.11\% (\textbf{454}) & \textbf{57.76\%} (37) & 66.59\% (\textbf{100}) & 69.4 & 51.46 / 38.75 / 86.56 / 89.60 & $-10.33$ pp @186 \\
+\texttt{async\_a0} (\texttt{GB3}, s1235) & --- & \textbf{59.05\%} (31) & \textbf{63.02\%} (\textbf{179}) & \textbf{61.5} & 45.63 / 35.42 / 83.13 / 87.90 & $-3.29$ pp vs.\ \texttt{R}; $12.8\times$ caps \\
+\texttt{async\_a0} (\texttt{GB3}, s1236) & --- & \textbf{63.13\%} (11) & \textbf{60.28\%} (\textbf{145}) & \textbf{55.5} & 40.42 / 34.79 / 79.84 / 86.05 & $-6.77$ pp vs.\ \texttt{R}; $9.7\times$ caps \\
+\texttt{async\_a0\_u4} (\texttt{N2}, $U=4$) & 67.35\% (35) & 65.26\% (13) & \textbf{68.76\%} (\textbf{82}) & \textbf{74.1} & 55.00 / 41.67 / 88.28 / 90.10 & $2.20\times$ vs.\ sync; $5.1\times$ \texttt{a1\_u4} caps \\
+\texttt{async\_a0\_R} \texttt{retract} (\texttt{N2}) & 66.36\% (\textbf{534}) & \textbf{60.97\%} (\textbf{55}) & 67.84\% (\textbf{283}) & 72.1 & 50.83 / 43.96 / 86.25 / 90.30 & $-7.11$ pp @186; $20\times$ caps \\
+\texttt{async\_a0\_C} centered (\texttt{B300}) & --- & 65.43\% (\textbf{120}) & \textbf{60.77\%} (8) & \textbf{56.6} & \textbf{36.88} / 37.71 / 80.78 / 87.70 & Worst @279; $-7.24$ pp \\
+\texttt{async\_a025} (\texttt{B300}, s1234) & --- & 68.98\% (\textbf{118}) & \textbf{62.04\%} (9) & \textbf{59.4} & \textbf{37.29} / 37.29 / 84.53 / 89.05 & Mid-ckpt trap \\
+\texttt{async\_a050} (\texttt{B300}, s1234) & --- & 66.11\% (29) & 67.54\% (\textbf{67}) & 71.4 & 56.67 / 38.54 / 86.09 / \textbf{88.85} & Lowest M500 \\
+\texttt{async\_a075} (\texttt{B300}, s1234) & --- & 67.47\% (\textbf{89}) & 68.06\% (\textbf{75}) & 72.6 & 52.50 / 40.63 / 88.75 / 90.35 & $5.4\times$--$5.8\times$ caps \\
+\midrule
+\texttt{async\_a1} \texttt{in\_place} (\texttt{N2}) & 68.11\% (77) & 68.08\% (47) & 67.19\% (14) & 70.7 & 50.21 / 41.67 / 86.72 / 90.15 & $2.19\times$ vs.\ sync \\
+\texttt{async\_a1\_u4} (\texttt{N2}, $U=4$) & 67.73\% (42) & 67.08\% (20) & 66.81\% (16) & 69.8 & 48.96 / 40.83 / 87.50 / 89.95 & $2.25\times$ vs.\ sync; $-0.38$ pp \\
+\texttt{async\_a1} \texttt{in\_place} (\texttt{B300}, s1235) & --- & 67.13\% (24) & 65.67\% (22) & 67.3 & 48.54 / 37.71 / 87.19 / 89.25 & 2nd seed \texttt{a1} \\
+\texttt{async\_a1} \texttt{in\_place} (\texttt{B300}, s1236) & --- & 67.12\% (15) & 67.16\% (\textbf{51}) & 70.6 & 49.79 / 40.83 / 87.50 / 90.50 & 3rd seed \texttt{a1}; $2.55\times$ caps \\
+\texttt{async\_C} centered (\texttt{N2}) & 67.21\% (18) & 66.00\% (12) & 66.64\% (14) & 69.5 & 50.00 / 41.04 / 86.25 / 89.25 & $-0.55$ pp vs.\ \texttt{a1} \\
+\texttt{async\_C} centered (\texttt{GB3}, s1235) & --- & 65.63\% (27) & 66.79\% (18) & 69.8 & 50.83 / 40.21 / 86.25 / 89.85 & $+0.48$ pp vs.\ \texttt{R} \\
+\texttt{async\_C} centered (\texttt{GB3}, s1236) & --- & 67.06\% (25) & 67.03\% (22) & 70.3 & 48.33 / 40.63 / 88.75 / 90.40 & $-0.01$ pp vs.\ \texttt{R} \\
+\texttt{async\_R} \texttt{retract} (\texttt{N2}) & 67.31\% (24) & 66.65\% (28) & 67.13\% (18) & 70.5 & 50.63 / 39.79 / 87.81 / 90.30 & $-0.06$ pp vs.\ \texttt{a1} \\
+\texttt{async\_R} \texttt{retract} (\texttt{GB3}, s1235) & --- & 66.68\% (29) & 66.30\% (14) & 68.7 & 51.04 / 39.38 / 84.84 / 89.95 & 2nd seed parity \\
+\texttt{async\_R} \texttt{retract} (\texttt{GB3}, s1236) & --- & 67.18\% (20) & 67.04\% (15) & 70.3 & 49.79 / 42.50 / 85.47 / 90.40 & 3rd seed parity \\
+\texttt{async\_ppo} clip (\texttt{N2}) & 68.21\% (25) & 67.42\% (14) & 66.80\% (16) & 69.8 & 49.38 / 40.00 / 87.19 / 90.65 & $-0.38$ pp vs.\ \texttt{a1} \\
+\texttt{async\_ppo} clip (\texttt{GB3}, s1235) & --- & 66.26\% (29) & 66.74\% (9) & 69.7 & 50.00 / 39.79 / 86.88 / 90.30 & 2nd seed PPO \\
+\texttt{async\_ppo} clip (\texttt{GB3}, s1236) & --- & 66.88\% (15) & 66.10\% (16) & 68.3 & 50.63 / 38.13 / 85.47 / 90.20 & 3rd seed PPO \\
+\textbf{\texttt{async\_a125}} (\texttt{N2}, s1234) & 68.07\% (73) & 66.39\% (29) & 67.03\% (19) & 70.3 & 49.58 / 40.83 / 87.66 / 90.05 & Same-node H200 anchor \\
+\textbf{\texttt{async\_a125}} (\texttt{B300}, s1234) & --- & 67.96\% (23) & \textbf{68.01\%} (\textbf{13}) & \textbf{72.5} & 51.88 / 43.75 / 86.25 / 90.15 & Cross-node ($+0.98$ vs.\ \texttt{N2}) \\
+\textbf{\texttt{async\_a125}} (\texttt{B300}, s1235) & --- & 66.56\% (24) & 66.22\% (16) & 68.6 & 48.75 / 39.58 / 86.56 / 90.00 & $+0.55$ pp vs.\ \texttt{a1} \\
+\textbf{\texttt{async\_a125}} (\texttt{B300}, s1236) & --- & 66.97\% (24) & \textbf{67.88\%} (20) & 72.2 & 50.63 / 43.13 / 87.50 / 90.25 & $+0.72$ pp vs.\ \texttt{a1} \\
+\texttt{async\_unit\_a125} ($w=1$, \texttt{B300}, s1234) & --- & 66.81\% (41) & \textbf{66.15\%} (15) & 68.4 & 47.92 / 39.58 / 87.19 / 89.90 & $-1.86$ pp vs.\ \texttt{B300} \texttt{a125} \\
+\texttt{async\_unit\_a125} ($w=1$, \texttt{B300}, s1235) & --- & 66.72\% (32) & 67.21\% (19) & 70.7 & 50.21 / 40.42 / 88.28 / 89.95 & $+0.99$ pp; $1{,}120\times$ vs.\ \texttt{a200} \\
+\texttt{async\_a150} (\texttt{B300}, s1234) & --- & 66.10\% (17) & 67.28\% (20) & 70.9 & 50.00 / 42.50 / 86.88 / 89.75 & Smooth peak tail \\
+\texttt{async\_a150} (\texttt{B300}, s1235) & --- & 66.68\% (22) & 65.91\% (16) & 67.9 & 48.54 / 39.17 / 85.78 / 90.15 & 2-seed mean 66.60\% (18.0 caps) \\
+\texttt{async\_a200} (\texttt{B300}, s1234) & --- & 67.35\% (20) & 66.77\% (19) & 69.8 & 49.79 / 38.33 / 88.75 / 90.20 & Mild over-damping \\
+\texttt{async\_a200} (\texttt{B300}, s1235) & --- & 66.59\% (21) & \textbf{68.03\%} (14) & \textbf{72.5} & 52.08 / 40.83 / 89.06 / 90.15 & 2-seed mean 67.40\% (16.5 caps) \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{3-seed same-node \textup{\texttt{a125}} / \textup{\texttt{R}} / \textup{\texttt{C}} / \textup{\texttt{a1}} / \textup{\texttt{ppo}}}} & \multicolumn{4}{l@{}}{\textit{\textbf{67.04\%} (18.3) / 66.82\% (15.7) / 66.82\% (18.0) / 66.67\% (29.0) / 66.55\% (13.7)}} \\
+\multicolumn{3}{@{}l}{\textit{3-seed \textup{\texttt{a0}} (\textup{\texttt{s1234--s1236}}); cross-node \textup{\texttt{B300}} \textup{\texttt{a125}} (3s)}} & \multicolumn{4}{l@{}}{\textit{63.30\% (141.3 caps; @186: 59.98\%); \textup{\texttt{B300}} \textup{\texttt{a125}}: 67.37\% (16.3 caps)}} \\
+\multicolumn{3}{@{}l}{\textit{2-seed \textup{\texttt{sync\_a1}} / \textup{\texttt{sync\_a125}} / \textup{\texttt{unit\_a125}} / \textup{\texttt{a200}}}} & \multicolumn{4}{l@{}}{\textit{66.68\% (14.5) / 66.51\% (15.5) / 66.68\% (17.0) / 67.40\% (16.5 caps)}} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{\textbf{Complete Pair~2 per-run results (29 full-epoch $\mathrm{LR}=10^{-6}$ runs).} \texttt{JustRL-\allowbreak DeepSeek-\allowbreak 1.5B}$\to$\allowbreak\texttt{R1-\allowbreak Distill-\allowbreak Qwen-\allowbreak 1.5B} (untied, \texttt{<think>}, 3 benchmarks / $1{,}600$ trials). Init $42.38\%$, teacher $60.69\%$, gap $18.31$ pp. All rows are accuracy-only.}
+\label{tab:p2_main}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Arm (Node, Seed) & @93 (caps) & @186 (caps) & @279 (caps) & Rec.\ (\%) & @279 (A24 / A25 / AMC) \\
+\midrule
+\texttt{sync\_a1} (\texttt{GB2}, s1234, $U=1$) & 54.05\% (29) & 56.16\% (14) & \textbf{58.07\%} (12) & 85.7 & 49.58 / 37.29 / 87.34 \\
+\texttt{sync\_a1} (\texttt{SRN}, s1235, $U=1$) & --- & --- & \textbf{58.45\%} (\textbf{8}) & \textbf{87.8} & 50.63 / 38.33 / 86.41 \\
+\texttt{sync\_a125} (\texttt{SRN}, s1235, $U=1$) & --- & --- & 57.34\% (10) & 81.7 & 48.13 / 36.88 / 87.03 \\
+\texttt{async\_a0} \texttt{in\_place} (\texttt{GB2}, s1234) & --- & --- & \textbf{55.97\%} (\textbf{58}) & \textbf{74.2} & 49.79 / 35.63 / \textbf{82.50} \\
+\texttt{async\_a0} \texttt{in\_place} (\texttt{SRN}, s1235) & --- & --- & \textbf{55.03\%} (\textbf{62}) & \textbf{69.1} & 48.54 / \textbf{32.50} / 84.06 \\
+\texttt{async\_a0} \texttt{in\_place} (\texttt{5090}, s1236) & --- & --- & \textbf{55.94\%} (9) & 74.0 & 46.46 / 34.17 / 87.19 \\
+\texttt{async\_a0\_R} \texttt{retract} (\texttt{GB2}, s1234) & --- & --- & 56.60\% (\textbf{49}) & 77.6 & 48.13 / 36.67 / 85.00 \\
+\texttt{async\_a0\_R} \texttt{retract} (\texttt{SRN}, s1235) & --- & --- & \textbf{54.22\%} (\textbf{104}) & \textbf{64.7} & 50.42 / \textbf{33.33} / \textbf{78.91} \\
+\texttt{async\_a0\_C} centered (\texttt{GB2}, s1234) & --- & --- & \textbf{53.68\%} (\textbf{78}) & \textbf{61.7} & 48.13 / \textbf{33.54} / \textbf{79.38} \\
+\texttt{async\_a025} \texttt{in\_place} (\texttt{GB2}, s1234) & --- & --- & 57.20\% (\textbf{6}) & 81.0 & 47.50 / 35.83 / \textbf{88.28} \\
+\texttt{async\_a050} \texttt{in\_place} (\texttt{GB2}, s1234) & --- & --- & 57.83\% (14) & 84.4 & 48.33 / 36.88 / \textbf{88.28} \\
+\texttt{async\_a075} \texttt{in\_place} (\texttt{GB2}, s1234) & --- & --- & 58.18\% (12) & 86.3 & 50.83 / 36.67 / 87.03 \\
+\texttt{async\_a1} \texttt{in\_place} (\texttt{5090}, s1234) & --- & 56.39\% (24) & 57.55\% (16) & 82.8 & 49.38 / 36.88 / 86.41 \\
+\texttt{async\_C} centered (\texttt{5090}, s1234) & --- & --- & 56.75\% (16) & 78.5 & 49.17 / \textbf{33.75} / 87.34 \\
+\texttt{async\_R} \texttt{retract} (\texttt{5090}, s1234) & --- & --- & 57.50\% (11) & 82.6 & 48.75 / 36.25 / 87.50 \\
+\texttt{async\_ppo} clip (\texttt{5090}, s1234) & --- & --- & 56.89\% (4) & 79.2 & 48.96 / \textbf{33.75} / 87.97 \\
+\texttt{async\_a1} \texttt{in\_place} (\texttt{SRN}, s1235) & --- & --- & 56.79\% (13) & 78.7 & 49.58 / 35.00 / 85.78 \\
+\texttt{async\_C} centered (\texttt{SRN}, s1235) & --- & --- & 58.63\% (11) & 88.7 & \textbf{52.08} / 35.83 / \textbf{87.97} \\
+\texttt{async\_R} \texttt{retract} (\texttt{SRN}, s1235) & --- & --- & 55.73\% (10) & 72.9 & 46.46 / 34.17 / 86.56 \\
+\texttt{async\_ppo} clip (\texttt{SRN}, s1235) & --- & --- & \textbf{56.23\%} (4) & 75.6 & 47.08 / 35.21 / 86.41 \\
+\texttt{async\_a125} (\texttt{GB2}, s1234) & --- & --- & 57.76\% (19) & 84.0 & 50.63 / 35.63 / 87.03 \\
+\textbf{\texttt{async\_a125}} (\texttt{SRN}, s1235) & --- & --- & \textbf{58.68\%} (\textbf{9}) & \textbf{89.0} & \textbf{51.04 / 38.75} / 86.25 \\
+\texttt{async\_a125} (\texttt{5090}, s1236) & --- & --- & 57.78\% (11) & 84.1 & 49.58 / 35.63 / \textbf{88.13} \\
+\texttt{async\_unit\_a125} ($w=1$, \texttt{SRN}, s1235) & --- & --- & 57.60\% (10) & 83.1 & 51.04 / 35.21 / 86.56 \\
+\texttt{async\_a150} \texttt{in\_place} (\texttt{GB2}, s1234) & --- & --- & 57.38\% (\textbf{9}) & 81.9 & 48.54 / 35.00 / \textbf{88.59} \\
+\texttt{async\_a200} \texttt{in\_place} (\texttt{GB2}, s1234) & --- & --- & \textbf{58.47\%} (18) & \textbf{87.9} & 49.79 / 37.50 / \textbf{88.13} \\
+\texttt{async\_a1} \texttt{in\_place} (\texttt{5090}, s1236) & --- & --- & 56.22\% (13) & 75.6 & 47.08 / 35.63 / 85.94 \\
+\texttt{async\_C} centered (\texttt{5090}, s1236) & --- & --- & 58.11\% (11) & 85.9 & 50.00 / 36.67 / 87.66 \\
+\texttt{async\_ppo} clip (\texttt{5090}, s1236) & --- & --- & 56.46\% (11) & 76.9 & 46.04 / 35.83 / 87.50 \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{3-seed \textup{\texttt{a125}} / \textup{\texttt{C}} / \textup{\texttt{a1}} (\textup{\texttt{s1234--s1236}}): \textbf{58.07} / 57.83 / 56.85\%}} & \textit{85.7/84.4/79.0} & \textit{13.0/12.7/14.0 caps} & \textit{\textup{\texttt{a125}}$-$\textup{\texttt{a1}} $+1.22$ pp} \\
+\multicolumn{3}{@{}l}{\textit{3-seed \textup{\texttt{ppo}} / \textup{\texttt{a0}}: 56.53\% (6.3) / 55.65\% (43.0 caps)}} & \multicolumn{3}{l@{}}{\textit{2-seed \textup{\texttt{sync\_a1}}/\textup{\texttt{R}}/\textup{\texttt{a0\_R}}: 58.26/56.61/55.41\%}} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\caption{\textbf{Complete audited TB2.1 \texttt{tmax-4k sub4k} table.} $89$ tasks $\times 8 = 712$ planned trials, $8\times$H200, $125$ steps, $\mathrm{LR}=10^{-6}$. Teacher: \textbf{44.22\%} ($310/701$, miss$=0$: $43.54\%$); prior base student: \textbf{20.14\%} ($142/705$, miss$=0$: $19.94\%$, raw per-task file unarchived). Paired 95\% task CIs ($20{,}000$ bootstrap draws): \texttt{uwi4} vs.\ \texttt{sync} $-0.27$ pp $[-2.89,+2.30]$; \texttt{uwi4 a0} vs.\ \texttt{s0 a1} $+2.25$ pp $[-1.05,+5.56]$; \texttt{uwi16 a0} vs.\ \texttt{a1} $-19.54$ pp $[-25.68,-13.90]$; \texttt{uwi16} vs.\ \texttt{uwi4} gap reversal $-21.80$ pp $[-28.84,-15.15]$; \texttt{uwi16 sc\_sampler} vs.\ centered \texttt{a1} $-1.68$ pp $[-4.59,+1.16]$ (Manski $[-2.25,-0.70]$ pp).}
+\label{tab:tmax4k}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Arm (Setting, Node) & Valid-only ($s/v$) & Miss$=0$ & Step (s) & Wait \%$^\ddagger$ & Speedup & Len / Rew or Mismatch \\
+\midrule
+\texttt{sync\_opd} ($U=1$, \texttt{N3}) & \textbf{25.92\%} (184/710) & 25.84\% & 573.86 & 93.6\% (93.9\%) & $1.00\times$ & 12,398 / 0.562 \\
+\texttt{uwi4} trainer ($\alpha=1$, unc., 3-seed) & \textbf{25.65\%} (mean)$^\dagger$ & 25.56\% & \textbf{90.99} & 60.0\% (62.2\%) & \textbf{6.31$\times$} & 11.8--12.0k / .551--.566 \\
+\texttt{uwi4} sampler ($\alpha=0$, unc.)$^\S$ & 27.32\% (194/710) & 27.25\% & --- & --- & --- & mean $|d|=0.0031$ \\
+\texttt{uwi16} trainer ($\alpha=1$, unc., \texttt{N2}) & \textbf{25.04\%} (178/711) & 25.00\% & \textbf{94.70} & 63.7\% (tot.) & \textbf{6.06$\times$} & 11,768 / $|d|=0.00177$ \\
+\texttt{uwi16} sampler ($\alpha=0$, unc.)$^\S$ & \textbf{5.49\%} (39/710) & 5.48\% & --- & --- & --- & \textbf{mean $|d|=0.8351$ ($472\times$)} \\
+\texttt{uwi16} trainer ($\alpha=1$, cen., \texttt{N3}) & 23.55\% (167/709) & 23.46\% & 95.67 & ---$^\P$ & 6.00$\times$ & ---$^\P$ / $|d|=0.00190$ \\
+\texttt{uwi16} \texttt{sc\_sampler} ($\alpha=0$, cen., \texttt{N3}) & 21.88\% (154/704) & 21.63\% & \textbf{121.55} & 75.2\% (tot.) & 4.72$\times$ & \textbf{13,852} / $|d|=0.103$ ($\sim 54\times$) \\
+\bottomrule
+\end{tabular}}\par\vspace{2pt}
+{\raggedright\tiny $^\dagger$\texttt{s0}: $178/710$ ($25.07\%$), \texttt{s2}: $185/711$ ($26.02\%$), \texttt{s3}: $183/708$ ($25.85\%$). Separate checks: fused $2/5/1$ $U=4$: $175/698$ ($25.07\%$, $71.09$ s/step, combined $8.07\times$); \texttt{ep4}: $176/708$ ($24.86\%$). $^\ddagger$Mean of 125 step wait fractions; parenthetical = total wait/step. $^\S$From pre-manifest archived task logs. $^\P$Independent \texttt{uwi16 cen.} timing row unarchived in the primary run table.\par}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{\textbf{Complete Pair~1 post-step-50 drift diagnostics ($N=229$ updates, steps 50--278, $U=16$, $\mathrm{LR}=10^{-6}$, $s1234$).} Mean $|\texttt{sc\_correction}|$ drops strictly monotonically by $655\times$ across $\alpha\in[0,2]$.}
+\label{tab:p1_drift}
+\begin{tabular}{@{}rlrrrrr@{}}
+\toprule
+$\alpha$ & Mode (Node) & Med.\ drift & Mean drift & Max drift @step & Mean $|\mathrm{corr}|$ & @279 caps \\
+\midrule
+0.00 & \texttt{in\_place} (\texttt{N2}) & 0.89867 & 1.41526 & 5.20 @256 & 0.012446 & 100 \\
+0.00 & \texttt{retract} (\texttt{N2})   & 0.90412 & 1.57855 & 13.67 @144 & 0.007865 & 283 \\
+0.00 & \texttt{centered} (\texttt{B300}) & 0.36466 & 0.98138 & 5.27 @112 & 0.008848 & 8$^*$ \\
+0.25 & \texttt{in\_place} (\texttt{B300}) & 0.60664 & 0.96719 & 4.65 @207 & 0.009578 & 9$^*$ \\
+0.50 & \texttt{in\_place} (\texttt{B300}) & 0.14955 & 0.40235 & 2.79 @176 & 0.001809 & 67 \\
+0.75 & \texttt{in\_place} (\texttt{B300}) & 0.02036 & 0.23959 & 2.48 @88  & 0.001204 & 75 \\
+\midrule
+1.00 & \texttt{in\_place} (\texttt{N2}) & 0.00280 & 0.03524 & 1.36 @80  & 0.000148 & 14 \\
+1.00 & \texttt{centered} (\texttt{N2})  & 0.00250 & 0.01947 & 0.44 @63  & 0.000109 & 14 \\
+1.00 & \texttt{retract} (\texttt{N2})   & 0.00370 & 0.12408 & 5.41 @126 & 0.000105 & 18 \\
+1.25 & \texttt{in\_place} (\texttt{B300}) & 0.00180 & 0.04185 & 0.92 @76  & 0.000076 & 13 \\
+1.25 & $w=1$ (\texttt{B300})         & \textbf{2.95863} & \textbf{4.23784} & \textbf{20.62 @74} & \textbf{0.047280} & 15 \\
+1.50 & \texttt{in\_place} (\texttt{B300}) & 0.00207 & 0.01507 & 0.29 @64  & 0.000046 & 20 \\
+2.00 & \texttt{in\_place} (\texttt{B300}) & 0.00158 & 0.00651 & 0.15 @64  & 0.000019 & 19 \\
+\bottomrule
+\end{tabular}\par\vspace{2pt}
+{\raggedright\tiny $^*$\texttt{a025} peaked at 118 caps at @186 before collapsing to 62.04\% (9 caps) at @279; \texttt{a0\_C} peaked at 120 caps at @186 before crashing to 60.77\% (8 caps) at @279.\par}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{\textbf{Post-step-50 drift diagnostics for 9 of the 10 added $\mathrm{LR}=10^{-6}$ runs ($N=229$, steps 50--278).} \texttt{5090} drift values are only comparable within \texttt{5090} (see Appendix~\ref{app:v2-nodes}); \texttt{sync\_a1} ($s1235$) covers $N=93$ post-resume steps; \texttt{async\_ppo} (\texttt{5090}, $s1236$) does not log \texttt{sc\_drift\_share}.}
+\label{tab:v2_new_drift}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Run (Node, Seed) & Mode / $\alpha$ & Med.\ drift & Mean drift & Max drift @step & \texttt{tr\_kl} mean & @279 caps \\
+\midrule
+P1 \texttt{sync\_a1} (\texttt{GB3}, s1235) & \texttt{sync}, $1.00$ ($N=93$) & 0.00095 & 0.00095 & 0.00137 @263 & 0.00056 & 15 \\
+P1 \texttt{sync\_a125} (\texttt{GB3}, s1235) & \texttt{sync}, $1.25$ & 0.00094 & 0.00096 & 0.00149 @59 & 0.00056 & 17 \\
+P1 \texttt{async\_a200} (\texttt{B300}, s1235) & \texttt{in\_place}, $2.00$ & 0.00242 & 0.00790 & 0.15423 @64 & 0.00096 & 14 \\
+P1 \texttt{async\_unit\_a125} (\texttt{B300}, s1235) & $w=1$, $1.25$ & \textbf{2.71289} & \textbf{4.18070} & \textbf{24.59343 @72} & \textbf{0.00566} & 19 \\
+\midrule
+P2 \texttt{async\_a025} (\texttt{GB2}, s1234) & \texttt{in\_place}, $0.25$ & 0.00018 & 0.00280 & 0.08656 @80 & 0.00137 & 6 \\
+P2 \texttt{async\_a075} (\texttt{GB2}, s1234) & \texttt{in\_place}, $0.75$ & 0.00011 & 0.00205 & 0.07763 @79 & 0.00085 & 12 \\
+P2 \texttt{async\_unit\_a125} (\texttt{SRN}, s1235) & $w=1$, $1.25$ & \textbf{0.48895} & \textbf{0.72917} & \textbf{3.87850 @78} & 0.00073 & 10 \\
+P2 \texttt{async\_a0\_R} (\texttt{SRN}, s1235) & \texttt{retract}, $0.00$ & 0.00066 & 0.02645 & 0.70424 @271 & 0.00277 & \textbf{104} \\
+P2 \texttt{async\_a0} (\texttt{5090}, s1236)$^\ddagger$ & \texttt{in\_place}, $0.00$ & 0.14863 & 0.23037 & \textbf{1.58931 @258} & \textbf{0.00835} & 9 \\
+\bottomrule
+\end{tabular}\par\vspace{2pt}
+{\raggedright\tiny $^\ddagger$Within-\texttt{5090} reference means: \texttt{a1}/\texttt{a125}/\texttt{C} ($s1236$) and \texttt{a1} ($s1234$) log \texttt{tr\_kl} $0.00311$--$0.00318$ and max drift $0.689$--$0.949$.\par}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{\textbf{Complete higher-LR controls ($\mathrm{LR}=3\times10^{-6}, 10^{-5}$).} Pair~1 \texttt{B300} $s1234$ ($U=16$, \texttt{in\_place}, $N=229$ updates, steps 50--278; accuracy-only).}
+\label{tab:lr3e6}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrccrrrrrr@{}}
+\toprule
+$\mathrm{LR}$ & $\alpha$ & @186 (caps) & @279 (caps) & Med.\ drift & Mean drift & Max drift @step & Mean $|\mathrm{corr}|$ & \texttt{tr\_kl} med & \texttt{rev\_kl} med \\
+\midrule
+$3\times10^{-6}$ & 1.00 & 66.26\% (23) & 66.29\% (22) & 0.14199 & 0.58049 & 5.336 @103 & 0.000481 & 0.00366 & 0.20876 \\
+$3\times10^{-6}$ & 1.25 & \textbf{66.57\%} (14) & 65.71\% (17) & 0.01620 & 0.13212 & 5.228 @68  & 0.000458 & 0.00189 & 0.20458 \\
+$3\times10^{-6}$ & 2.00 & \textbf{59.76\%} (\textbf{130}) & \textbf{67.38\%} (42) & \textbf{0.00834} & \textbf{0.10555} & 3.265 @111 & \textbf{0.000059} & \textbf{0.00152} & 0.23347 \\
+\midrule
+$10^{-5}$ & 1.00 & \textbf{57.25\%} (\textbf{85}) & 65.00\% (\textbf{73}) & \textbf{2.71155} & \textbf{3.78973} & \textbf{20.626 @159} & \textbf{0.011918} & \textbf{0.05771} & 0.19661 \\
+$10^{-5}$ & 2.00 & \textbf{64.51\%} (\textbf{14}) & \textbf{65.08\%} (\textbf{15}) & \textbf{0.14437} & \textbf{0.46414} & 4.080 @126 & \textbf{0.000790} & \textbf{0.00497} & 0.20015 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{\textbf{Full hardware-isolated $8\times$H200 timing breakdown.} Top (\texttt{N2} math 7k, $2/5/1$) and bottom (\texttt{N1/N2/N3} \texttt{sub4k} 64k, $4/3/1$) are separate suites.}
+\label{tab:h200_full}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Suite & Arm & Steps & Step (s) & Wait (share) & Train (s) & Speedup & $\Delta$ vs.\ \texttt{a1} \\
+\midrule
+Math 7k (\texttt{N2}) & \texttt{sync\_a1} ($U=1$) & 0--278 & 112.91 & 86.38 (76.5\%) & 26.48 & $1.00\times$ & --- \\
+Math 7k (\texttt{N2}) & \texttt{sync\_a125} ($U=1$) & 0--278 & 112.74 & 86.19 (76.4\%) & 26.51 & $1.00\times$ & $-0.15\%$ \\
+Math 7k (\texttt{N2}) & \texttt{async\_a1} ($U=16$) & 0--278 & \textbf{51.49} & 24.53 (47.7\%) & 26.90 & \textbf{2.19$\times$} & --- \\
+Math 7k (\texttt{N2}) & \texttt{async\_a1\_u4} ($U=4$) & 0--278 & \textbf{50.16} & 23.76 (47.4\%) & 26.35 & \textbf{2.25$\times$} & $-2.58\%$ \\
+Math 7k (\texttt{N2}) & \texttt{async\_a0\_u4} ($U=4$) & 0--278 & 51.29 & 24.85 (48.4\%) & 26.39 & $2.20\times$ & $-0.39\%$ \\
+Math 7k (\texttt{N2}) & \texttt{async\_a125} ($U=16$) & 0--278 & 53.18 & 26.36 (49.6\%) & 26.77 & $2.12\times$ & $+3.29\%$ \\
+Math 7k (\texttt{N2}) & \texttt{async\_C} \texttt{centered} & 0--278 & 50.64 & 24.47 (48.3\%) & 26.11 & $2.23\times$ & $-1.65\%$ \\
+Math 7k (\texttt{N2}) & \texttt{async\_R} \texttt{retract} & 0--278 & 52.03 & 25.54 (49.1\%) & 26.43 & $2.17\times$ & $+1.05\%$ \\
+Math 7k (\texttt{N2}) & \texttt{async\_ppo} clip (w+t)$^\S$ & 0--278 & 41.61 & 19.46 (46.8\%) & 22.15 & --- & $-18.85\%$ \\
+\midrule
+\texttt{sub4k} 64k (\texttt{N3}) & \texttt{sync\_opd} ($U=1$) & 0--124 & 573.86 & 538.81 (93.9\%) & 28.21 & $1.00\times$ & --- \\
+\texttt{sub4k} 64k (\texttt{N1/N2}) & \texttt{uwi4 sc\_unc} (3-seed) & 0--124 & \textbf{90.99} & 56.62 (62.2\%) & 27.56 & \textbf{6.31$\times$} & --- \\
+\texttt{sub4k} 64k (\texttt{N2}) & \texttt{uwi16 sc\_unc} ($\alpha=1$) & 0--124 & \textbf{94.70} & 60.35 (63.7\%) & 27.54 & \textbf{6.06$\times$} & --- \\
+\texttt{sub4k} 64k (\texttt{N3}) & \texttt{uwi16 sc\_sampler} ($\alpha=0$, cen.) & 0--124 & 121.55 & 91.44 (75.2\%) & 30.10 & $4.72\times$ & $+28.4\%$ \\
+\bottomrule
+\end{tabular}\par\vspace{2pt}
+{\raggedright\tiny $^\S$\texttt{async\_ppo} reports \texttt{wait+train} ($41.61$ vs.\ $51.43$ s/step, $-19.09\%$; elapsed $-18.85\%$), unfused. For \texttt{sub4k}, the $6.81$--$6.84$ s residual likely reflects the detached $\log p$ pass omitted by \texttt{uwi16 sc\_sampler} ($0.01$ s residual).\par}
+\end{table}

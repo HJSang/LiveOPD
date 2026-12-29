@@ -1,0 +1,186 @@
+% Clean template styled after arXiv:2604.13016 ("Rethinking On-Policy Distillation")
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{liveopd_style}[2026/12/22 LiveOPD v2 writing template]
+
+\RequirePackage[
+  letterpaper,
+  textheight=9.05in,
+  textwidth=6.5in,
+  top=0.92in,
+  headheight=14pt,
+  headsep=18pt,
+  footskip=26pt
+]{geometry}
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage{lmodern}
+\RequirePackage{microtype}
+\RequirePackage{amsmath,amssymb,amsthm}
+\RequirePackage{booktabs}
+\RequirePackage{graphicx}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc,backgrounds}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{natbib}
+\setcitestyle{authoryear,round,citesep={;},aysep={,},yysep={;}}
+
+% Palette aligned with arXiv:2604.13016
+\definecolor{NavyTitle}{HTML}{163E64}
+\definecolor{AccentBlue}{HTML}{2B6CB0}
+\definecolor{AccentTeal}{HTML}{1F7A6F}
+\definecolor{AccentOrange}{HTML}{D96B27}
+\definecolor{AccentRed}{HTML}{B83A3A}
+\definecolor{AccentPurple}{HTML}{5B4B9A}
+\definecolor{TakeawayBg}{HTML}{EEF3F7}
+\definecolor{TakeawayBorder}{HTML}{1F2933}
+\definecolor{SageBg}{HTML}{EEF6F1}
+\definecolor{SageBorder}{HTML}{4E9A74}
+\definecolor{AmberBg}{HTML}{FDF3EA}
+\definecolor{AmberBorder}{HTML}{D98245}
+\definecolor{BlueBg}{HTML}{EDF4FC}
+\definecolor{BlueBorder}{HTML}{4A86C8}
+\definecolor{RoseBg}{HTML}{FCEFEE}
+\definecolor{RoseBorder}{HTML}{C95E5B}
+\definecolor{RuleGray}{HTML}{2D3748}
+\definecolor{MutedGray}{HTML}{5A6772}
+\definecolor{PendingBg}{HTML}{FFF9E6}
+\definecolor{PendingBorder}{HTML}{C79B2A}
+
+\RequirePackage[
+  colorlinks=true,
+  linkcolor=NavyTitle,
+  citecolor=NavyTitle,
+  urlcolor=AccentBlue,
+  bookmarksopen=true,
+  bookmarksnumbered=true
+]{hyperref}
+
+\linespread{1.06}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.2pt}
+\setlist[itemize]{leftmargin=1.35em,itemsep=2pt,topsep=2pt,parsep=1pt}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=2pt,topsep=2pt,parsep=1pt}
+
+% "Figure N | Caption" and "Table N | Caption"
+\DeclareCaptionLabelSeparator{pipe}{\enspace|\enspace}
+\captionsetup{
+  labelsep=pipe,
+  labelfont={bf,color=black},
+  textfont={small},
+  skip=6pt
+}
+
+% Running headers & footers (top + bottom horizontal rules, right-aligned page number)
+\newcommand{\@shorttitle}{\@title}
+\newcommand{\shorttitle}[1]{\gdef\@shorttitle{#1}}
+\newcommand{\@headerdate}{}
+\newcommand{\headerdate}[1]{\gdef\@headerdate{#1}}
+
+\def\ps@rethink{%
+  \def\@oddhead{%
+    \vbox{\hbox to \textwidth{\small\sffamily\color{MutedGray}\@shorttitle\hfill\@headerdate}%
+    \vspace{3pt}\hrule height 0.6pt width \textwidth}%
+  }%
+  \let\@evenhead\@oddhead
+  \def\@oddfoot{%
+    \vbox{\hrule height 0.6pt width \textwidth\vspace{4pt}%
+    \hbox to \textwidth{\hfill\small\thepage}}%
+  }%
+  \let\@evenfoot\@oddfoot
+}
+\pagestyle{rethink}
+
+% Left-aligned title block (matches arXiv:2604.13016)
+\renewcommand{\@maketitle}{%
+  \vspace*{-0.18in}
+  {\noindent\small\sffamily\color{MutedGray}\@shorttitle\hfill\@headerdate\par}
+  \vspace{2pt}
+  {\color{RuleGray}\hrule height 0.8pt}
+  \vspace{14pt}
+  {\raggedright\LARGE\bfseries\color{NavyTitle}\@title\par}
+  \vspace{12pt}
+  {\raggedright\normalsize\@author\par}
+  \vspace{8pt}
+  \thispagestyle{empty}
+}
+
+% Flush-left "Abstract | ..." environment
+\renewenvironment{abstract}{%
+  \vspace{4pt}%
+  \noindent\textbf{Abstract}\enspace|\enspace\ignorespaces
+}{%
+  \par\vspace{6pt}%
+}
+
+% Section typography (deep navy bold headers matching 2604.13016)
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-2.2ex \@plus -0.4ex \@minus -0.2ex}%
+  {0.9ex \@plus 0.2ex}%
+  {\large\bfseries\color{NavyTitle}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-1.7ex \@plus -0.3ex \@minus -0.2ex}%
+  {0.6ex \@plus 0.2ex}%
+  {\normalsize\bfseries\color{NavyTitle}}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+  {-1.2ex \@plus -0.2ex \@minus -0.1ex}%
+  {0.4ex \@plus 0.1ex}%
+  {\normalsize\itshape\bfseries\color{RuleGray}}}
+
+% Dark-pill "Takeaways" rounded box (arXiv:2604.13016 signature component)
+\newtcolorbox{takeaways}{
+  enhanced,
+  colback=TakeawayBg,
+  colframe=TakeawayBorder,
+  boxrule=0.8pt,
+  arc=6pt,
+  left=10pt, right=10pt, top=10pt, bottom=7pt,
+  before skip=9pt, after skip=10pt,
+  title={\textsf{\textbf{Takeaways}}},
+  fonttitle=\footnotesize\bfseries,
+  coltitle=white,
+  attach boxed title to top left={xshift=10pt, yshift=-6pt},
+  boxed title style={
+    colback=TakeawayBorder,
+    colframe=TakeawayBorder,
+    arc=4pt,
+    boxrule=0pt,
+    left=6pt, right=6pt, top=2pt, bottom=2pt
+  }
+}
+
+% Tinted header callout box (for Prompt Templates, Loss Formulation, Default Recipe)
+\newtcolorbox{recipebox}[2][AccentBlue]{
+  enhanced,
+  colback=#1!8!white,
+  colframe=#1!85!black,
+  boxrule=0.6pt,
+  arc=4pt,
+  left=10pt, right=10pt, top=7pt, bottom=7pt,
+  before skip=8pt, after skip=8pt,
+  title={\sffamily\bfseries\small #2},
+  coltitle=white,
+  colbacktitle=#1!85!black
+}
+
+% Clean inline pending-experiment tag for draft tracking (robust inside captions)
+\DeclareRobustCommand{\pending}[1]{%
+  \setlength{\fboxsep}{1.6pt}\fcolorbox{PendingBorder}{PendingBg}{\scriptsize\sffamily\color{RuleGray}PENDING: #1}%
+}
+
+% Inline setup/results lead-ins matching 2604.13016
+\newcommand{\setup}{\textbf{Setup.}\enspace}
+\newcommand{\results}{\textbf{Results.}\enspace}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{remark}{Remark}
+
+\newcommand{\KL}{\mathrm{KL}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\sg}{\mathrm{sg}}
+
+\endinput

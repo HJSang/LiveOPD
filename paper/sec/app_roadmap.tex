@@ -1,0 +1,139 @@
+\section{Appendix Roadmap, Terminology Bridge, and Legacy Reconciliation}
+\label{app:roadmap}
+
+The appendices serve the \textbf{70-run main study} ($65$ runs at $\mathrm{LR}=10^{-6}$ plus $5$ $\mathrm{LR}\in\{3\times10^{-6},10^{-5}\}$ controls across RL-teacher math Pairs~1--2, and 64k multi-turn Terminal-Bench~2.1), alongside theoretical proofs and compact summaries of the earlier \textbf{legacy same-pipeline archive} (\texttt{Qwen3-8B/14B}$\to$\texttt{Qwen3-1.7B}, \texttt{Answer:} prompt, $30{,}720$-token cap, predominantly $\mathrm{LR}=10^{-5}$). Full legacy logs are retained in the repository history. Table~\ref{tab:app_roadmap} indexes the four appendices.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{\textbf{Guide to the appendices.} Lean four-appendix layout backing the 70-run main study, proofs, centering theory, and key legacy comparisons.}
+\label{tab:app_roadmap}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{6.5cm}@{}}
+\toprule
+App. & Contents & Study / LR & Key results and connection to main text \\
+\midrule
+\ref{app:roadmap} & Roadmap, bridge \& legacy tables & Both & Terminology bridge, \textbf{M1}--\textbf{M4} reconciliation, and compact legacy Tables~\ref{tab:alpha_sweep}--\ref{tab:unit125} \\
+\ref{app:v2-protocol} & 70-run protocol, complete tables, provenance & Main ($10^{-6}$--$10^{-5}$) & Hyperparams, diagnostic formulas, node glossary, seed-level stats, and full per-run Tables~\ref{tab:p1_main}--\ref{tab:h200_full} \\
+\ref{app:derivation} & Fixed-prefix proofs \& scope & Theory & Eq.~\eqref{eq:kl-decomp} proof, $u_\alpha$, Propositions~\ref{prop:sc_opd}--\ref{prop:draw}, TIS cap bias, PPO clipping, episode batching \\
+\ref{app:centering} & Score centering theory & Theory & $\Delta_{\mathrm{SC}}$ bound, Lemma~\ref{lem:eos_recovery}, and top-$128$ tail estimator \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Terminology and notation bridge.}
+Legacy summary tables below retain their original arm labels for audit traceability. Table~\ref{tab:term_bridge} maps those labels to the 70-run main-body vocabulary and disambiguates the symbol $d$.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{\textbf{Terminology and symbol bridge between the main body and legacy summaries.}}
+\label{tab:term_bridge}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}p{7.1cm}@{}}
+\toprule
+Main body (70-run study) & Legacy labels & Meaning / disambiguation \\
+\midrule
+\texttt{async\_a1} ($\alpha=1$) & $\mathsf{Train}$ & Trainer-baseline asynchronous OPD, \texttt{in\_place} KV, TIS cap $2$, uncentered \\
+\texttt{async\_a0} ($\alpha=0$) & $\mathsf{Draw}$ & Sampler-baseline asynchronous OPD, \texttt{in\_place} KV, TIS cap $2$, uncentered \\
+\texttt{async\_R} / \texttt{async\_a0\_R} & $\mathsf{Train}_{\mathrm{R}}$ / $\mathsf{Draw}_{\mathrm{R}}$ & Same arms with KV reconstruction on resume (\texttt{retract} / Rebuild) \\
+\texttt{async\_C} / \texttt{async\_a0\_C} & $\mathsf{Train}_{\mathrm{C}}$ / $\mathsf{Draw}_{\mathrm{C}}$ & Same arms with approximate top-$128$ + tail score centering \\
+\texttt{in\_place} / \texttt{retract} & Retain / Rebuild & Rollout KV cache policy across weight broadcasts \\
+\texttt{async\_unit\_a125} ($w=1$) & Unit (Table~\ref{tab:unit125}) & $\alpha=1.25$ with outer importance weight stripped ($w=1$) \\
+$d = \log(p/q)$ & $d$ & Signed per-token log-probability shift in $A_\alpha = a - (\alpha-1)d$ (Eq.~\ref{eq:advantage}) \\
+$\text{mean}\,|d|$ / $d_j$ / $d_{16}$ & $d_j$, $d_{16}$, ``Gap'' & Batch-averaged $|\log p - \log q|$ in nats ($d_{16}$ = batch 16, pre-broadcast); TB2.1 prose calls this mismatch \\
+Drift-gate $d_i$ & $d_i$ (legacy $U=34$) & Nonnegative per-token KL proxy used only in the legacy $U=34$ heuristic drift gate \\
+$r$ (3-way overload) & $r$, $r_v$, step $r$ & Importance ratio $r(y)=p/q$ (Eq.~\ref{eq:kl-decomp}), centering residual $r_v$ (Eq.~\ref{eq:v2-residual}), or rollout step index $r=0\text{--}278$ (context specifies which) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Reconciliation of cross-study divergences (M1--M4).}
+Four headline patterns differ between the 70-run main study and the legacy archive. Table~\ref{tab:reconciliation} documents each divergence explicitly so readers do not read a single-regime outcome as universal.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{\textbf{Reconciliation of apparent contradictions between the 70-run study and legacy archive.}}
+\label{tab:reconciliation}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{4.1cm}@{}}
+\toprule
+Issue & 70-run study ($\mathrm{LR}=10^{-6}$ unless noted) & Legacy archive ($\mathrm{LR}=10^{-5}$ unless noted) & Synthesis / limit of claim \\
+\midrule
+\textbf{M1:} KV rebuild at $\alpha=0$ & Pair~1 (\texttt{N2}, $s1234$): \texttt{a0\_R} drift $0.904$ vs.\ $0.899$; caps $534$ (@93) / $283$ (@279) vs.\ $454$/$100$; @279 $67.84\%$ vs.\ $66.59\%$ ($+1.25$ pp). 3-seed \texttt{a0}: $63.30\pm3.17\%$ ($141.3$ caps). Pair~2 (3-seed \texttt{a0}: $55.65\pm0.53\%$, $43.0$ caps); 2-seed \texttt{a0\_R}: $55.41\pm1.68\%$ ($76.5$ caps, up to $104$ on \texttt{SRN}). & Legacy $U=16$ archive ($s1234$, \texttt{N2} vs.\ \texttt{R3}): $d_{16}=4.52$ vs.\ $4.59$, train truncs $8{,}099$ vs.\ $8{,}567$, yet eval MATH500 $+24.750$ pp ($67.45\%$ vs.\ $42.70\%$), AIME $+5.313$ pp, caps $55$ vs.\ $4{,}960$. & Rebuild never fixes pre-broadcast drift or training truncations. Legacy eval jump is node/software-confounded (\texttt{N2}/\texttt{R3}); on same-node $\mathrm{LR}=10^{-6}$ pairs, rebuild still fails to eliminate @186 drops or $2.6\times$--$20\times$ caps. \\
+\midrule
+\textbf{M2:} Centering at $\alpha=0$ & \emph{Math:} \texttt{a0\_C} is the \textbf{worst @279 run} on both Pair~1 ($60.77\%$, $-5.82$ pp vs.\ \texttt{a0}) and Pair~2 ($53.68\%$, $-2.29$ pp, $78$ vs.\ $58$ caps). \emph{TB2.1 $U=16$:} \texttt{sc\_sampler} $21.88\%$ vs.\ uncentered $5.49\%$ ($+16.38$ pp; gap vs.\ $\alpha=1$ shrinks $-19.54\to -1.68$ pp; step $+28.4\%$). \emph{Controls:} \texttt{N2 a1\_u4} ($66.81\%$, $2.25\times$), \texttt{a0\_u4} ($68.76\%$, $82$ caps, $2.20\times$), and \texttt{B300 LR}$=10^{-5}$ $\alpha=2.0$ ($+7.25$ pp at @186). & Legacy $U=16$ (\texttt{N2}/\texttt{R3}): $\mathsf{Draw}_{\mathrm{C}}-\mathsf{Draw}=+26.850$ MATH500 pp (caps $0$ vs.\ $4{,}960$), $+3.542$ AIME pp. Legacy $U=34$: $\alpha=0$ completes at $1.9\%$ vs.\ step-108 stop, while both $\alpha=1$ seeds stop early. & Centering at $\alpha=0$ is \emph{regime-dependent}, not uniformly rescuing: it mitigates extreme multi-turn or $\mathrm{LR}=10^{-5}$ collapse yet degrades final accuracy on both $\mathrm{LR}=10^{-6}$ math pairs (uncentered TB2.1 rows come from pre-manifest archived task logs). \\
+\midrule
+\textbf{M3:} Outer IS ($w=1$) at $\alpha=1.25$ & Pair~1 (\texttt{B300}, 2 seeds): median \texttt{sc\_drift\_share} jumps $1{,}644\times$ ($s1234$: $0.00180\to2.95863$ vs.\ matched \texttt{a125}) and $1{,}120\times$ ($s1235$: $2.71289$ vs.\ $0.00242$ \texttt{a200}), final-step trunc.\ $83.6\%$ / $84.0\%$; @279 $-1.86$/$+0.99$ pp (mean $-0.43$ pp, $p=0.812$). Pair~2 (\texttt{SRN}, $s1235$): drift med.\ $0.489$ (max $3.88$), @279 $-1.08$ pp vs.\ \texttt{a125}. & Table~\ref{tab:unit125} (3 seeds): gap rises $1.29\times$ ($0.0292\to0.0378$ nats), train truncs \emph{fall} ($80\to51/52{,}224$), grad-norm $>1$ rises ($15\to36/408$), AIME $-1.250$ pp (3/3 lower), M500 $-0.050$ pp ($+0.575$ same-node). & Drift amplification ($3$ orders of magnitude) reproduces on both pairs. By Eq.~\eqref{eq:v2-residual}, whenever $p_v\le 2q_v$ on $H$ and $\rho\ge 1/2$, TIS gives $r_v=0$ identically, whereas $w=1$ gives $r_v=q_v-\rho p_v$ (zero only if $q_v=\rho p_v$ on $H$); in uncentered training, full-vocab $\mu_q=q-p\ne 0$ off-policy (bias $+\bar A(q-p)$, Eq.~\eqref{eq:drift}) while TIS keeps $\mu_q=0$ whenever $p\le 2q$ everywhere. Accuracy drops are modest/within noise. \\
+\midrule
+\textbf{M4:} Gap recovery ceiling & \emph{Math $\alpha\ge1$:} Pair~1 $67.3\%$--$72.5\%$ (same-node 3-seed \texttt{a125}: $70.3\%$, $67.04\%$; \texttt{a1}: $69.5\%$); Pair~2 $72.9\%$--$89.0\%$ (3-seed \texttt{a125}: $85.7\%$). \emph{TB2.1 64k:} \texttt{sync\_opd} $24.0\%$, \texttt{uwi4} $22.9\%$, \texttt{uwi16} $20.3\%$ (valid-only). & Legacy 3-ep.\ $\mathrm{LR}=10^{-6}$ (\texttt{Qwen3-8B}$\to$\texttt{1.7B}): MATH500 recovery $20.97\%$ (1 ep.\ $12.8\%$; $\mathrm{LR}=3\times10^{-6}$ 1 ep.\ $22.5\%$). & Only the math RL-teacher pairs clear the $\sim$21\% legacy ceiling ($67.3\%$--$89.0\%$ at $\alpha\ge1$); 64k multi-turn TB2.1 recovery ($20.3\%$--$24.0\%$) remains comparable to the legacy scale. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\subsection{Compact Legacy Reference Tables (\texorpdfstring{$\mathrm{LR}=10^{-5}$}{LR=1e-5})}
+\label{app:legacy-ref}
+For traceability of main-text references to the legacy \texttt{Qwen3-8B}$\to$\texttt{1.7B} pipeline (\texttt{Answer:} prompt, $30{,}720$-token cap, $136$ updates, $U=16$), Tables~\ref{tab:alpha_sweep} and~\ref{tab:unit125} reproduce the cited $\alpha$-sweep and unit-weight ablations.
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Legacy $\alpha$ sweep: prediction gaps and accuracy on eight H200s ($\mathrm{LR}=10^{-5}$).}
+Loop times include waits and exclude startup and evaluation. We count truncations per $17{,}408$ responses and correct answers per 960 and $4{,}000$ trials. Gaps are mean $|\log p-\log q|$ (nats) on batch 16 ($d_{16}$) and all supervised tokens.}
+\label{tab:alpha_sweep}
+\small
+\renewcommand{\arraystretch}{0.93}
+\begin{tabular}{@{}rccrrrrrr@{}}
+\toprule
+Seed & Node & $\alpha$ & Minutes & At limit & $d_{16}$ & Full gap & AIME 2024 & MATH500 \\
+\midrule
+$1234$ & N2 & $0.00$ & $461.84$ & $8567$ & $4.5858$ & $1.5132$ & $47$ & $1{,}708$ \\
+$1234$ & N2 & $0.25$ & $130.99$ & $2110$ & $0.4097$ & $0.5554$ & $52$ & $2{,}298$ \\
+$1234$ & N2 & $0.50$ & $43.85$ & $157$ & $0.2258$ & $0.2470$ & $115$ & $2{,}790$ \\
+$1234$ & N2 & $0.75$ & $19.16$ & $25$ & $0.1240$ & $0.0707$ & $126$ & $2{,}825$ \\
+$1234$ & N2 & $1.00$ & $18.14$ & $21$ & $0.0815$ & $0.0380$ & $127$ & $2{,}797$ \\
+$1234$ & N2 & $1.25$ & $17.88$ & $28$ & $0.0699$ & $0.0293$ & $130$ & $2{,}820$ \\
+$1234$ & R3 & $1.50$ & $18.17$ & $28$ & $0.0553$ & $0.0261$ & $133$ & $2{,}876$ \\
+$1234$ & N2 & $2.00$ & $17.28$ & $26$ & $0.0416$ & $0.0222$ & $130$ & $2{,}857$ \\
+\midrule
+$1235$ & R3 & $0.00$ & $364.83$ & $6431$ & $4.8089$ & $1.4059$ & $9$ & $1{,}453$ \\
+$1235$ & R3 & $0.25$ & $125.82$ & $1959$ & $0.3662$ & $0.5268$ & $72$ & $2{,}403$ \\
+$1235$ & R3 & $0.50$ & $54.08$ & $316$ & $0.2029$ & $0.2514$ & $101$ & $2{,}708$ \\
+$1235$ & R3 & $0.75$ & $21.12$ & $32$ & $0.1237$ & $0.0771$ & $109$ & $2{,}862$ \\
+$1235$ & R3 & $1.00$ & $19.18$ & $21$ & $0.0867$ & $0.0372$ & $116$ & $2{,}796$ \\
+$1235$ & R3 & $1.25$ & $18.59$ & $24$ & $0.0699$ & $0.0291$ & $129$ & $2{,}864$ \\
+$1235$ & R3 & $1.50$ & $18.11$ & $29$ & $0.0566$ & $0.0263$ & $109$ & $2{,}812$ \\
+$1235$ & R3 & $2.00$ & $17.29$ & $19$ & $0.0402$ & $0.0229$ & $118$ & $2{,}859$ \\
+\midrule
+$1236$ & N2 & $0.00$ & $392.62$ & $7303$ & $4.3813$ & $1.2254$ & $15$ & $1{,}881$ \\
+$1236$ & N2 & $0.25$ & $238.90$ & $4324$ & $0.3950$ & $0.3457$ & $34$ & $2{,}249$ \\
+$1236$ & N2 & $0.50$ & $54.75$ & $235$ & $0.1998$ & $0.2580$ & $129$ & $2{,}835$ \\
+$1236$ & N2 & $0.75$ & $19.75$ & $29$ & $0.1339$ & $0.0699$ & $117$ & $2{,}762$ \\
+$1236$ & N2 & $1.00$ & $18.03$ & $24$ & $0.0965$ & $0.0371$ & $117$ & $2{,}836$ \\
+$1236$ & N2 & $1.25$ & $17.75$ & $28$ & $0.0668$ & $0.0293$ & $121$ & $2{,}856$ \\
+$1236$ & N2 & $1.50$ & $18.18$ & $33$ & $0.0571$ & $0.0254$ & $129$ & $2{,}849$ \\
+$1236$ & N2 & $2.00$ & $16.84$ & $25$ & $0.0425$ & $0.0223$ & $125$ & $2{,}902$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Legacy capped and unit weights at $\alpha=1.25$ ($\mathrm{LR}=10^{-5}$).} Each run consumes $17{,}408$ responses. Train counts truncated responses. Gap is the token mean of $|d|$ in nats. Grad counts updates with gradient norm above one. Rate is supervised tokens per second in the training loop. The last two columns count correct evaluation attempts.}
+\label{tab:unit125}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rllrrrrrr@{}}
+\toprule
+Seed & Node & Weight & Train & Gap & Grad & Rate & AIME / 960 & MATH500 / 4,000 \\
+\midrule
+1234 & N2 & Capped & 28 & 0.02928 & 6 & 32,819 & 130 & 2,820 \\
+1234 & N2 & Unit & 17 & 0.03784 & 12 & 33,419 & 119 & 2,846 \\
+1235 & R3 & Capped & 24 & 0.02908 & 5 & 31,530 & 129 & 2,864 \\
+1235 & N2 & Unit & 18 & 0.03686 & 11 & 33,115 & 111 & 2,812 \\
+1236 & N2 & Capped & 28 & 0.02928 & 4 & 32,389 & 121 & 2,856 \\
+1236 & N2 & Unit & 16 & 0.03862 & 13 & 33,121 & 114 & 2,876 \\
+\bottomrule
+\end{tabular}
+\end{table}

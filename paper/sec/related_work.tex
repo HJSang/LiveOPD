@@ -1,0 +1,42 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Positioning relative to AsyncOPD.}
+Closest to our work is AsyncOPD~\citep{kang2026asyncopd}, which shows that teacher-weighted forward KL tolerates stale rollouts better than student-weighted reverse KL, that recomputing the reverse-KL signal under the current student outperforms clipped PPO-style surrogates, and that finite teacher-score caches benefit from multi-sample Monte Carlo (64 cached actions per prefix in its main comparison; also testing 1), reconstructing attention KV state on resume ($1.6\times$--$3.8\times$ throughput speedup). Table~\ref{tab:vs_asyncopd} contrasts AsyncOPD with LiveOPD. An important empirical gap remains: our study does not run a matched $\mathrm{LR}=10^{-6}$ head-to-head against forward KL or multi-sample teacher caching, trading higher single-token variance for strictly one teacher scalar per sampled token and zero extra cache memory (we flag that comparison for future work).
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{\textbf{LiveOPD complements AsyncOPD~\citep{kang2026asyncopd} under a single-pass, 1-token reverse-KL budget.}}
+\label{tab:vs_asyncopd}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{2.55cm}p{5.55cm}p{7.1cm}@{}}
+\toprule
+Dimension & AsyncOPD~\citep{kang2026asyncopd} & LiveOPD (this work) \\
+\midrule
+Core question & How stale can OPD be? Forward vs.\ reverse KL and teacher-cache variance & What must stay current in single-pass, 1-token reverse-KL async OPD \\
+Teacher feedback & Finite teacher cache; multi-sample MC (64 cached actions/prefix; also tests 1) & Strictly 1 scalar $\log t(y)$ per sampled token; live $\log p(y)$ computed inside the existing training pass \\
+Objective / theory & Binary current vs.\ rollout advantage; unclipped ratios on math & Continuous $A_\alpha$ family with exact KL decomposition (Eq.~\ref{eq:kl-decomp}): repulsion ($\alpha<1$), cancellation ($\alpha=1$), proximal anchor ($\alpha>1$) \\
+$\alpha$ sweep \& LR coupling & $\alpha\in\{0,1\}$ only & Full 8-point $\alpha\in[0,2]$ sweeps on both pairs: $569\times$ cliff on Pair~1 (step at $\alpha=0.25$ and $\alpha\ge0.5$ plateau on Pair~2); $\alpha=1.25$ at $\mathrm{LR}=10^{-6}$ ($2\times2$ DiD mean $+1.24$ pp, one cross-node pair, driven by $+3.00$ pp cell); higher $\mathrm{LR}$ shifts stability toward $\alpha=2.0$ \\
+Failure mode & Stale reverse-KL degradation under async updates & Delayed bimodal oscillation, mid-checkpoint traps, and truncation bloat at $\mathrm{LR}=10^{-6}$; pre-broadcast divergence in legacy $\mathrm{LR}=10^{-5}$ sweeps \\
+KV cache policy & Reconstructs attention KV state on resume (like AReaL) & Decouples KV policy in \emph{both} regimes: parity at $\alpha=1$ ($+0.15$ pp P1, $-0.56$ pp P2), fails to cure collapse or bloat at $\alpha=0$ \\
+Domains \& speedup & Math reasoning; $1.6\times$--$3.8\times$ throughput speedup & Non-thinking math ($2.19\times$ at $U=16$, $2.25\times$ at $U=4$, $2.12\times$ at $\alpha=1.25$), \texttt{<think>} math ($2\times2$ sync/async block), and 64k TB2.1 agents ($6.06\times$--$6.31\times$; $U=4$ vs.\ $U=16$ threshold) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Score centering, trust-region blending, and length inflation.}
+Our diagnostic stack (\texttt{sc\_drift\_share}, \texttt{sc\_correction}) builds directly on score centering~\citep{score_centering_2026}, which subtracts an expected-score baseline to stabilize off-policy RL, and recent analyses of its limits under distribution shift~\citep{liu2026driftdistance,bai2026rsc,han2026baselines}. Empirically, we find that centering at $\alpha=0$ is sharply regime-dependent: it dampens extreme $U=16$ collapse on 64k agents (at $+28.4\%$ step time) yet degrades both $\mathrm{LR}=10^{-6}$ math pairs to their worst @279 scores. For $\alpha>1$, the induced target $u_\alpha\propto t^{1/\alpha}q^{1-1/\alpha}$ relates conceptually to trust-region behavior blending between teacher and student policies~\citep{plyusov2026blending}. Finally, the length bloat and delayed truncation spikes we observe below $\alpha=1$ connect to recent studies of EOS disagreement, length inflation, and termination-aware distillation~\citep{yang2026eos,zhang2026dynamics,luo2026demystifying,he2026termination}.
+
+\paragraph{What does mismatch measure?}
+\citet{yu2026mismatch} study how quantization, staleness, and weight noise alter visited prefixes. \citet{chen2026fopd} decompose long-horizon instability into rollout drift and supervision drift, combining freshness weighting, a rollout-anchored KL penalty, and adaptive buffer refresh ($1.46\times$ on coding agents). Under a frozen, deterministic, fixed-context teacher, supervision drift vanishes (their Remark~A.6); rather than requiring stale checkpoints, replay, and refresh, LiveOPD isolates a token-level advantage sign flip with zero extra passes and remains composable with $f$-OPD when teacher contexts mutate. We hold $U=16$ on math and vary $U\in\{4,16\}$ on Pair~1 math and 64k agents, showing that single-checkpoint accuracy and raw mismatch hide delayed oscillation and 32k truncation.
+
+\paragraph{What survives a weight update?}
+Long generations routinely span multiple optimizer steps~\citep{kimiteam2025k15}. AReaL~\citep{fu2025areal} reconstructs KV state under decoupled PPO with staleness-enhanced clipping ($2.77\times$ speedup on async RL), while PipelineRL~\citep{piche2025pipelinerl} retains KV state in flight ($\sim 2\times$ speedup) and tracks policy shift. Our measurements show that refreshing $\log p$ on a saved prefix and rebuilding rollout KV state are separable choices; on 64k agents, synchronous barrier waits reach $93.9\%$ of step time (vs.\ $76.5\%$ on 7k math), explaining why retained-KV async yields $>6\times$ speedup there compared to $2.2\times$ on math.
+
+\paragraph{When should a trajectory enter training?}
+Agent distillation methods control turn depth~\citep{zhou2026turnopd}, cache teacher scores~\citep{he2026sweopd}, replay prefixes~\citep{hou2026careopd}, select turns~\citep{wang2026divopd}, train on completed segments~\citep{zhu2026streamingopd}, abort low-compatibility generations~\citep{chen2026flashopd}, or filter versions in self-distillation~\citep{wu2026asyncopsd}. Our main runs train on completed episodes from one teacher scoring queue.
+
+\paragraph{When does OPD work at all?}
+\citet{li2026rethinking} show under synchronous \texttt{verl} OPD (top-$k=16$, $200$ steps, $\mathrm{LR}=10^{-6}$, cap $7{,}168$, \texttt{avg@16} on 3 benchmarks without MATH500) that RL-trained teachers raise gap recovery from $15.6\%$ to $58.6\%$ on Qwen3-4B$\to$1.7B and already exceed $80\%$ on \texttt{JustRL-1.5B}$\to$\texttt{R1-Distill-1.5B}~\citep{he2025justrl,deepseek2025r1}, with sampled-token loss matching top-$k=16$. We adopt their $\mathrm{LR}=10^{-6}$, $7{,}168$-cap, \verb|\boxed{}| setup (adding MATH500 for Pair~1 and running $279$ updates) and extend it to asynchronous math and 64k multi-turn Terminal-Bench~2.1 agents.

@@ -1,0 +1,178 @@
+\section{Fixed-Prefix Analysis and Its Scope}
+\label{app:derivation}
+
+\subsection{Which updates preserve agreement with the teacher?}
+\label{sec:theory}
+
+Suppose the student matches the teacher on every possible next token at a fixed prefix $x$.
+A token whose probability rises from $q(y)=0.1$ to $p(y)=t(y)=0.4$ still receives an advantage of $\log 4$ under the sampler baseline.
+Could updates from the other possible draws cancel it?
+
+Fix the prefix and the sampler state, including the cached activations that produced the draw.
+Write $p=p_\theta$, and hold $q$ and $t$ fixed.
+Before averaging over the batch or applying the optimizer, the expected negative gradient of the token loss in Eq.~\eqref{eq:batch_loss} is
+\begin{equation}
+\label{eq:local_update}
+ \Delta_\alpha^\theta=\E_{y\sim q}\!\left[w(y)A_\alpha(y)g(y)\right],
+ \qquad g(y)=\nabla_\theta\log p(y).
+\end{equation}
+For the corresponding direction $\Delta_\alpha^z$ in the student's logits $z$, replace $g(y)$ by $e_y-p$, where $e_y$ is the unit vector for token $y$.
+Proposition~\ref{prop:sc_opd} (\S\ref{sec:prelim}) states that under full support and strictly positive detached weights $w$, $p=t$ is the unique interior zero for $\alpha=1$, whereas for $q\ne t$ every other $\alpha$ obeys Eq.~\eqref{eq:agreement}.
+
+\paragraph{Why cancellation fails.}
+At agreement, $A_\alpha=(1-\alpha)\log(t/q)$.
+If $q\ne t$ and $\alpha\ne1$, this advantage takes both signs because $q$ and $t$ each sum to one.
+A zero logit update would require $q(v)w(v)A_\alpha(v)$ to equal the same scalar times $p(v)$ for every token $v$.
+The left side takes both signs while the right side cannot.
+The same argument with $\log(t/p)$ proves uniqueness for the trainer baseline (Appendix~\ref{app:proof_prop1}).
+
+For example, on a two-token vocabulary let $q=(0.1,0.9)$ and $p=t=(0.4,0.6)$.
+With the ratio capped at $2$, the two draws contribute $0.12\log 4$ and $-0.24\log(2/3)$ to the first logit under the sampler baseline.
+Both contributions are positive, giving $0.264$ in total.
+Changing $\alpha$ to $1/2$ halves this direction. Changing it to $2$ reverses it. Only $\alpha=1$ preserves agreement throughout this linear family.
+
+\paragraph{What importance sampling corrects.}
+For $w=p/q$, Eq.~\eqref{eq:local_update} reduces to Eq.~\eqref{eq:kl-decomp}.
+At $\alpha=0$, the entropy terms cancel, leaving $\nabla_\theta\E_p[\log(t/q)]$.
+At $p=t$, the resulting logit update satisfies $\Delta_0^z(v)>0$ if and only if $\log(t(v)/q(v))>\KL(t\parallel q)$.
+Appendix~\ref{sec:theory_is} derives the exact direction and the bias from capping.
+
+\subsection{Can we correct drift and still stop at agreement?}
+Writing $a=\log(t/p)$ and $d=\log(p/q)$ (so $A_\alpha=a-(\alpha-1)d$), a correction can depend on the remaining discrepancy $a$. Consider
+\begin{equation}
+ B_c=a-\operatorname{clip}(d,-c|a|,c|a|),\qquad 0\leq c<1. \label{eq:bounded}
+\end{equation}
+This gives $(1-c)|a|\leq |B_c|\leq(1+c)|a|$ and preserves the sign of $a$. At $a=0$ the correction is zero.
+Thus the mixed-sign argument still gives a unique interior zero at $p=t$. We can also check the direction of each individual draw.
+
+\begin{proposition}[A direction test for individual draws]
+\label{prop:draw}
+Let $h_v=t(v)/p(v)$, $H=\sum_v h_v$ and $m$ be the vocabulary size. Define
+\[
+ \Phi(z)=\log(H/m)-m^{-1}\sum_v \log h_v.
+\]
+For any finite detached weight $w(y)>0$ and uncentered logit direction $u_y=w(y)B(y)(e_y-p)$,
+\begin{equation}
+ D\Phi(z)[u_y]=-\frac{w(y) B(y)}{H}\bigl(h_y-1\bigr). \label{eq:potential}
+\end{equation}
+With $B=a$ or $B=B_c$, every draw with $p(y)\ne t(y)$ strictly decreases $\Phi$ to first order, and a matched draw gives zero update.
+\end{proposition}
+
+\begin{proof}
+The arithmetic--geometric mean inequality gives $\Phi\geq0$, with equality only at $p=t$.
+Since $\nabla_z\log h_v=p-e_v$, the gradient of $\Phi$ is $\mathbf{1}/m-h/H$.
+Take the inner product with $u_y$ and use $\sum_v p(v)h_v=1$. Finally, $\log h_y$ and $h_y-1$ have the same sign.
+\end{proof}
+
+For $B=a$ and $w=p/q$, averaging the decrease in Eq.~\eqref{eq:potential} over draws gives
+\[
+ -D\Phi(z)[\Delta_1^z]=\frac{\sum_v(t(v)-p(v))\log(t(v)/p(v))}{H}
+ =\frac{\KL(t\parallel p)+\KL(p\parallel t)}{H}.
+\]
+Capping the ratio at 2 multiplies each nonnegative summand by $\min(1,2q(v)/p(v))$. A rare draw under $q$ can therefore contribute much less while still passing the direction test.
+
+\paragraph{From a prefix to a training run.}
+The test concerns free logits at one fixed prefix. It gives no guarantee for a finite Adam step or for test accuracy.
+The fixed point alone cannot distinguish unit, capped and exact weights.
+Nor does a nonzero logit direction guarantee a nonzero parameter update in a shared network.
+A token ratio leaves both the distribution of visited prefixes and selection by completion order uncorrected (Appendix~\ref{app:mixed_policy}).
+Appendix~\ref{app:roadmap} (Table~\ref{tab:alpha_sweep} and \textbf{M1}) summarizes the pre-broadcast divergence measurements from the legacy $\mathrm{LR}=10^{-5}$ pipeline.
+
+
+\subsection{Proof of Proposition~\ref{prop:sc_opd}}
+\label{app:proof_prop1}
+
+\begin{proof}
+Let $m(v)=q(v)w(v)$ and $C_\alpha=\sum_v m(v)A_\alpha(v)$.
+Since $\nabla_z\log p(v)=e_v-p$, the coordinate of Eq.~\eqref{eq:local_update} at token $j$ is
+\begin{equation}
+\label{eq:logit_coordinate}
+ \Delta_\alpha^z(j)=m(j)A_\alpha(j)-p(j)C_\alpha.
+\end{equation}
+When $m$ is strictly positive, a zero requires $A_\alpha(j)=C_\alpha p(j)/m(j)$ for every $j$.
+Thus the advantages must all vanish or all have the same strict sign.
+If $p\ne t$, some tokens have $p(j)>t(j)$ and others have $p(j)<t(j)$ by normalization. Thus $A_1=\log(t/p)$ takes both signs.
+If $p=t$, $A_1$ vanishes pointwise.
+This proves uniqueness in the interior of the probability simplex.
+At $p=t$, $A_\alpha=(1-\alpha)\log(t/q)$, so linearity gives the scaling in Eq.~\eqref{eq:agreement}.
+For $q\ne t$, the same sign argument gives $\Delta_0^z\ne0$.
+\end{proof}
+
+\paragraph{Zero weights and shared parameters.}
+If $w\ge0$ and some weight is zero, its coordinate in Eq.~\eqref{eq:logit_coordinate} forces $C_\alpha=0$ at any zero of the update.
+The direction then vanishes exactly when every positive-weight token has zero advantage.
+Furthermore, for logit Jacobian $J=\partial z/\partial\theta$, $\Delta_\alpha^\theta=J^\top\Delta_\alpha^z$.
+A direction can lie in the null space of $J^\top$, and parameter gradients from different prefixes can cancel.
+
+\subsection{Exact ratios and the effect of a cap}
+\label{sec:theory_is}
+
+For any fixed full-support distribution $u$, $\E_p[g]=\nabla_\theta\sum_v p(v)=0$ implies
+\begin{equation}
+\label{eq:exact_trainer}
+ -\nabla_\theta\KL(p\parallel u)=\E_p[\log(u/p)\,g].
+\end{equation}
+For $w=p/q$, $m=p$. Substitute $A_\alpha=\log(t/p)+(1-\alpha)\log(p/q)$ into Eq.~\eqref{eq:local_update} and apply Eq.~\eqref{eq:exact_trainer} to $t$ and $q$ to obtain Eq.~\eqref{eq:kl-decomp}.
+In particular, the sampler baseline has direction $\nabla_\theta\E_p[\log(t/q)]$ because $t$ and $q$ stay fixed.
+For every $\alpha>0$, the exact direction also equals $-\alpha\nabla_\theta\KL(p\parallel u_\alpha)$, where
+\[
+ u_\alpha(v)=\frac{t(v)\bigl(t(v)/q(v)\bigr)^{(1-\alpha)/\alpha}}
+                    {\sum_j t(j)\bigl(t(j)/q(j)\bigr)^{(1-\alpha)/\alpha}}.
+\]
+Indeed, $\alpha\log(u_\alpha/p)$ differs from $A_\alpha$ by a constant, which drops out under $\E_p[g]=0$.
+At $\alpha=1/2$ the target is proportional to $t^2/q$. At $\alpha=2$ it is proportional to $\sqrt{tq}$.
+
+\paragraph{Truncated importance sampling.}
+Under $q$, the exact ratio has variance $\sum_v p(v)^2/q(v)-1=\chi^2(p\parallel q)$.
+For $w=\min(p/q,2)$, $\operatorname{Var}_q(w)\le\E_q[(w-1)^2]\le1$.
+This bounds the variance of the weight alone.
+Define $\delta(v)=(p(v)-2q(v))_+$ and $D=\sum_v\delta(v)$, so $m=p-\delta$.
+The change from exact weighting is
+\begin{equation}
+\label{eq:cap_bias}
+ \Delta_\alpha^\theta-\E_p[A_\alpha g]=-\sum_v\delta(v)A_\alpha(v)g(v).
+\end{equation}
+The two weights coincide at $r=p/q=2$.
+Above $2$, the detached weight still multiplies the score by $2$.
+Our asynchronous PPO baseline maximizes $\min(r A_0,\operatorname{clip}(r,0.8,1.28)A_0)$.
+The asymmetric thresholds allow a larger relative increase in token probability ($28\%$ for $A_0>0$) than decrease ($20\%$ for $A_0<0$) before the corresponding objective becomes flat.
+The derivative at either threshold depends on the implementation.
+
+\paragraph{Which KL controls the omitted mass?}
+For $r>0$, $(r-2)_+\le2(r-1-\log r)$.
+For $r\le2$ this follows from $\log r\le r-1$. For $r>2$ the difference $r-2\log r$ is positive at $2$ and increasing.
+Averaging under $q$ yields $D\le2\KL(q\parallel p)$ since $\E_q[r]=1$.
+This KL reverses the arguments of the extra term in Eq.~\eqref{eq:kl-decomp}.
+A clamped average across sampled positions cannot certify this bound at any one prefix.
+
+\subsection{From a draw to a batch of completed episodes}
+\label{app:per_token}
+\label{app:mixed_policy}
+
+Let $\mathcal F_{i-1}$ contain the history, cache and weight version used to draw assistant token $i$.
+For fixed learner parameters, the conditional expectation of that token's update is Eq.~\eqref{eq:local_update} with its own $q_i$.
+For bounded episode lengths we can apply this identity to each term of the unnormalized sum, conditioning on whether the episode has reached position $i$.
+The next token can affect the completion time and hence which batch and learner checkpoint receive the episode.
+Conditioning on that selection can change the distribution of the draw.
+
+\paragraph{Length weighting.}
+For a sample with $L\ge1$ supervised tokens, per-sample averaging gives each token a factor $1/L$.
+In the conditional expectation this introduces $\psi(v)=\E[1/L\mid\mathcal F_{i-1},y_i=v]$ inside the sum over $v$.
+Ending an answer can give a larger factor than starting another line of algebra, even with exact token ratios.
+Averaging over all supervised tokens gives each position in a batch the same realized weight.
+The denominator is still random.
+
+For an independent, identically distributed batch of $B$ episodes, let $X$ denote one episode's summed direction and $L$ its positive token count.
+Assume both have finite second moments and write $R=\E[X]/\E[L]$ and $Z=X-RL$.
+With bars denoting batch means, $\E[Z]=0$ gives
+\[
+ \E[\bar X/\bar L]-R=\E\!\left[\bar Z\left(1/\bar L-1/\E[L]\right)\right].
+\]
+Since $\bar L\ge1$, Cauchy--Schwarz gives
+\[
+ \left\|\E[\bar X/\bar L]-R\right\|
+ \le\frac{\sqrt{\E\|\overline{Z}\|^2\,\operatorname{Var}(\overline{L})}}{\E[L]}
+ =\frac{\sqrt{\E\|Z\|^2\,\operatorname{Var}(L)}}{B\,\E[L]}.
+\]
+Independence and $\E[Z]=0$ give $\E\|\overline{Z}\|^2=\E\|Z\|^2/B$ and $\operatorname{Var}(\overline{L})=\operatorname{Var}(L)/B$, so the bias is $O(B^{-1})$.
+The asynchronous queue need not satisfy the independence assumption.

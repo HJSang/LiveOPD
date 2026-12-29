@@ -1,0 +1,139 @@
+\begin{figure}[!htb]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+% Consistent color palette across ALL panels:
+%   AccentOrange = stale alpha < 1 (in_place / centered)
+%   AccentRed    = stale alpha = 0 (Rebuild KV)
+%   AccentBlue   = live alpha = 1 (U=16)
+%   AccentTeal   = proximal alpha = 1.25 (or U=4 live alpha=1 in Panel C)
+%   MutedGray    = synchronous baseline (U=1)
+
+% ---- Panel A: 1. Cause — Stale baseline repels (Pair 1 non-thinking math, s1234) ----
+\begin{scope}[xshift=0cm]
+  \node[font=\sffamily\bfseries\scriptsize, color=RuleGray] at (1.98, 2.75) {1.\ Cause: Stale baseline repels};
+  % Background quadrant shading (alpha<1 warm, alpha>=1 cool)
+  \fill[AmberBg!85] (0.42,0.55) rectangle (1.99,2.48);
+  \fill[SageBg!85]  (1.99,0.55) rectangle (3.55,2.48);
+  \draw[gray!55, line width=0.5pt] (0.42,0.55) rectangle (3.55,2.48);
+  % Log10 y-axis: -3 -> 0.72, -2 -> 1.24, -1 -> 1.76, 0 -> 2.28
+  \foreach \y/\lbl in {0.72/0.001, 1.24/0.01, 1.76/0.1, 2.28/1.0}{
+    \draw[gray!28, dashed, line width=0.35pt] (0.42,\y) -- (3.55,\y);
+    \node[anchor=east, font=\sffamily\tiny, color=MutedGray] at (0.39,\y) {\lbl};
+  }
+  % x positions for alpha: 0->0.58, 0.25->0.93, 0.50->1.29, 0.75->1.64, 1.00->1.99, 1.25->2.34, 1.50->2.70, 2.00->3.40
+  \draw[AccentTeal!70, densely dotted, line width=0.85pt] (1.99,0.55) -- (1.99,2.48);
+  \node[anchor=north, font=\sffamily\tiny, color=AccentOrange!90!black, align=center] at (0.60,0.52) {0\\(stale)};
+  \node[anchor=north, font=\sffamily\tiny, color=MutedGray] at (1.29,0.52) {0.5};
+  \node[anchor=north, font=\sffamily\tiny\bfseries, color=AccentBlue, align=center] at (1.99,0.52) {1\\(live)};
+  \node[anchor=north, font=\sffamily\tiny, color=MutedGray] at (2.70,0.52) {1.5};
+  \node[anchor=north, font=\sffamily\tiny, color=AccentTeal!90!black, align=center] at (3.38,0.52) {2\\(anchor)};
+  \node[anchor=north, font=\sffamily\tiny, color=RuleGray] at (1.98, 0.02) {Baseline freshness $\alpha$};
+  \node[rotate=90, anchor=south, font=\sffamily\tiny, text=RuleGray] at (-0.28, 1.52) {Off-policy drift (log scale)};
+  % y = 0.72 + (log10(v)+3)*0.52
+  \draw[AccentOrange, line width=1.45pt] plot coordinates {
+    (0.58,2.26)(0.93,2.17)(1.29,1.85)(1.64,1.40)
+  };
+  \draw[MutedGray, line width=0.9pt, densely dashed] (1.64,1.40) -- (1.99,0.95);
+  \draw[AccentTeal, line width=1.45pt] plot coordinates {
+    (1.99,0.95)(2.34,0.85)(2.70,0.88)(3.40,0.82)
+  };
+  \foreach \x/\y in {0.58/2.26, 0.93/2.17, 1.29/1.85, 1.64/1.40}{
+    \fill[AccentOrange] (\x,\y) circle (1.65pt);
+  }
+  \fill[AccentBlue] (1.99,0.95) circle (1.85pt);
+  \foreach \x/\y in {2.34/0.85, 2.70/0.88, 3.40/0.82}{
+    \fill[AccentTeal] (\x,\y) circle (1.65pt);
+  }
+  % Clean quadrant labels (strictly inside open areas; ZERO line crossing)
+  \node[font=\sffamily\tiny\bfseries, color=AccentOrange!90!black, align=left, anchor=south west, scale=0.86] at (0.46, 0.60) {$\alpha<1$: repels\\67--454 trunc.};
+  \node[font=\sffamily\tiny\bfseries, color=AccentTeal!90!black, align=right, anchor=north east] at (3.49, 2.42) {$\alpha\ge1$: stable\\13--20 trunc.};
+  \draw[-{Stealth[length=3.5pt,width=3pt]}, color=RuleGray, line width=0.65pt] (2.14, 1.98) -- (2.96, 1.04);
+  \node[font=\sffamily\tiny\bfseries, color=RuleGray, fill=SageBg, inner sep=1pt, anchor=west] at (2.63, 1.56) {569$\times$ drop};
+  \node[draw=AccentOrange!80!black, fill=AmberBg, rounded corners=4pt, line width=0.6pt,
+        text width=4.05cm, align=center, font=\sffamily\tiny\bfseries, inner sep=3.4pt, text=RuleGray]
+        at (1.98, -0.78) {Live baseline cuts drift 569$\times$ (non-thinking math).};
+\end{scope}
+
+% ---- Panel B: 2. Competing fix — KV rebuild fails (Pair 1 trajectories, steps 93->186->279) ----
+\begin{scope}[xshift=5.35cm]
+  \node[font=\sffamily\bfseries\scriptsize, color=RuleGray] at (1.98, 2.75) {2.\ Competing fix: KV rebuild fails};
+  \draw[gray!55, line width=0.5pt] (0.42,0.55) rectangle (3.55,2.48);
+  % Linear y-axis: 56% -> 0.65, 60% -> 1.13, 64% -> 1.61, 68% -> 2.09, 70% -> 2.33  (0.12 per 1%)
+  \foreach \y/\lbl in {0.65/56, 1.13/60, 1.61/64, 2.09/68}{
+    \draw[gray!28, dashed, line width=0.35pt] (0.42,\y) -- (3.55,\y);
+    \node[anchor=east, font=\sffamily\tiny, color=MutedGray] at (0.39,\y) {\lbl\%};
+  }
+  % x positions: Step 93 -> 0.80, Step 186 -> 1.98, Step 279 -> 3.16
+  \node[anchor=north, font=\sffamily\tiny, color=MutedGray] at (0.80,0.52) {Step 93};
+  \node[anchor=north, font=\sffamily\tiny, color=MutedGray] at (1.98,0.52) {Step 186};
+  \node[anchor=north, font=\sffamily\tiny, color=MutedGray] at (3.16,0.52) {Step 279};
+  \node[anchor=north, font=\sffamily\tiny, color=RuleGray] at (1.98, 0.02) {Training checkpoint (4B$\to$1.7B math)};
+  \node[rotate=90, anchor=south, font=\sffamily\tiny, text=RuleGray] at (-0.25, 1.52) {Math accuracy (\%)};
+  \draw[MutedGray, densely dotted, line width=1.0pt] (0.80,2.026) -- (1.98,1.868) -- (3.16,1.920);
+  \draw[AccentBlue, line width=1.45pt] (0.80,2.103) -- (1.98,2.100) -- (3.16,1.993);
+  \draw[AccentRed, densely dashed, line width=1.25pt] (0.80,1.893) -- (1.98,1.246) -- (3.16,2.071);
+  \draw[AccentOrange, line width=1.35pt] (0.80,1.863) -- (1.98,0.861) -- (3.16,1.921);
+  \draw[AmberBorder, dash pattern=on 3pt off 1.5pt on 1pt off 1.5pt, line width=1.15pt] (1.98,2.208) -- (3.16,1.375);
+  \foreach \x/\y in {0.80/2.103, 1.98/2.100, 3.16/1.993}{\fill[AccentBlue] (\x,\y) circle (1.55pt);}
+  \foreach \x/\y in {0.80/1.893, 1.98/1.246, 3.16/2.071}{\fill[AccentRed] (\x,\y) ++(-1.3pt,-1.3pt) rectangle ++(2.6pt,2.6pt);}
+  \foreach \x/\y in {0.80/1.863, 1.98/0.861, 3.16/1.921}{\fill[AccentOrange] (\x,\y) circle (1.55pt);}
+  \foreach \x/\y in {1.98/2.208, 3.16/1.375}{\fill[AmberBorder] (\x,\y) circle (1.5pt);}
+  % Direct curve annotations (open areas, zero crossing)
+  \node[font=\sffamily\tiny\bfseries, color=AccentBlue, anchor=south west] at (0.48, 2.16) {$\alpha=1$ Retain};
+  \node[font=\sffamily\tiny, color=MutedGray, anchor=west, scale=0.88] at (0.46, 1.00) {Sync ($\alpha=1$)};
+  \draw[-{Stealth[length=2.4pt,width=2.2pt]}, color=MutedGray, line width=0.45pt] (0.76, 1.11) -- (0.80, 2.00);
+  \node[font=\sffamily\tiny\bfseries, color=AccentRed, fill=white, fill opacity=0.92, text opacity=1, inner sep=1.0pt, anchor=south, scale=0.88] at (1.98, 1.48) {$\alpha=0$ Rebuild};
+  \node[font=\sffamily\tiny\bfseries, color=AccentOrange!95!black, anchor=north] at (1.98, 0.80) {$\alpha=0$ Retain (57.8\%)};
+  \node[font=\sffamily\tiny\bfseries, color=AmberBorder!90!black, align=center, anchor=north, scale=0.88] at (3.14, 1.30) {$\alpha=0.25$\\late drop};
+  \node[font=\sffamily\tiny, color=AccentRed, anchor=east] at (3.51, 2.28) {283 trunc.};
+  \draw[-{Stealth[length=2.8pt,width=2.5pt]}, color=AccentRed, line width=0.5pt] (3.24, 2.20) -- (3.17, 2.09);
+  \node[draw=AccentRed!80!black, fill=RoseBg, rounded corners=4pt, line width=0.6pt,
+        text width=4.05cm, align=center, font=\sffamily\tiny\bfseries, inner sep=3.4pt, text=RuleGray]
+        at (1.98, -0.78) {KV rebuild still crashes at $\alpha=0$ (283 trunc.).};
+\end{scope}
+
+% ---- Panel C: 3. Result — Faster with no collapse (8xH200 isolated suites) ----
+\begin{scope}[xshift=10.70cm]
+  \node[font=\sffamily\bfseries\scriptsize, color=RuleGray] at (1.98, 2.75) {3.\ Result: 2.2--6.3$\times$ faster};
+  \draw[gray!55, line width=0.5pt] (0.42,0.55) rectangle (3.55,2.48);
+  % y-axis: 0x -> 0.55, 7x -> 1.565 (0.145 per 1x)
+  \foreach \y/\lbl in {0.695/1, 0.985/3, 1.275/5, 1.565/7}{
+    \draw[gray!28, dashed, line width=0.35pt] (0.42,\y) -- (3.55,\y);
+    \node[anchor=east, font=\sffamily\tiny, color=MutedGray] at (0.39,\y) {\lbl$\times$};
+  }
+  \fill[MutedGray!72]   (0.49,0.55) rectangle (0.71,0.695);
+  \fill[AccentBlue!90]  (0.84,0.55) rectangle (1.06,0.868);
+  \fill[AccentTeal!90]  (1.19,0.55) rectangle (1.41,0.876);
+  \draw[gray!45, densely dashed] (1.55,0.55) -- (1.55,2.48);
+  \fill[MutedGray!72]   (1.67,0.55) rectangle (1.91,0.695);
+  \fill[AccentTeal!90]  (2.04,0.55) rectangle (2.34,1.465);
+  \fill[AccentBlue!90]  (2.49,0.55) rectangle (2.79,1.429);
+  \fill[AccentOrange!88](2.94,0.55) rectangle (3.24,1.234);
+  \node[font=\sffamily\tiny, color=RuleGray, anchor=south, scale=0.74, inner sep=1pt] at (0.60,0.705) {1.0};
+  \node[font=\sffamily\tiny\bfseries, color=AccentBlue, anchor=south, scale=0.68, inner sep=1pt] at (0.95,0.878) {2.19};
+  \node[font=\sffamily\tiny\bfseries, color=AccentTeal, anchor=south, scale=0.68, inner sep=1pt] at (1.30,0.886) {2.25};
+  \node[font=\sffamily\tiny, color=RuleGray, anchor=south, scale=0.74, inner sep=1pt] at (1.79,0.705) {1.0};
+  \node[font=\sffamily\tiny\bfseries, color=AccentTeal, anchor=south, scale=0.74, inner sep=1pt] at (2.19,1.475) {6.31$\times$};
+  \node[font=\sffamily\tiny\bfseries, color=AccentBlue, anchor=south, scale=0.74, inner sep=1pt] at (2.64,1.439) {6.06$\times$};
+  \node[font=\sffamily\tiny\bfseries, color=AccentOrange!95!black, anchor=south, scale=0.74, inner sep=1pt] at (3.09,1.244) {4.72$\times$};
+  \node[font=\sffamily\tiny, anchor=north, color=MutedGray, scale=0.66] at (0.60,0.52) {Sync};
+  \node[font=\sffamily\tiny, anchor=north, color=MutedGray, scale=0.66] at (0.95,0.52) {16};
+  \node[font=\sffamily\tiny, anchor=north, color=MutedGray, scale=0.66] at (1.30,0.52) {4};
+  \node[font=\sffamily\tiny, anchor=north, color=MutedGray, scale=0.66] at (1.79,0.52) {Sync};
+  \node[font=\sffamily\tiny, anchor=north, color=MutedGray, scale=0.66] at (2.19,0.52) {4};
+  \node[font=\sffamily\tiny, anchor=north, color=MutedGray, scale=0.66] at (2.64,0.52) {16};
+  \node[font=\sffamily\tiny, anchor=north, color=MutedGray, scale=0.58, align=center] at (3.09,0.52) {16\\($\alpha$=0, c.)};
+  \node[font=\sffamily\tiny\bfseries, color=RuleGray, inner sep=1pt, anchor=north] at (0.98, 2.43) {Math (7k)};
+  \node[font=\sffamily\tiny\bfseries, color=RuleGray, inner sep=1pt, anchor=north] at (2.55, 2.43) {Agents (64k)};
+  \node[font=\sffamily\tiny, color=AccentBlue, fill=BlueBg, draw=AccentBlue!55, rounded corners=2pt, inner sep=1.1pt, scale=0.68, align=center, anchor=north] at (2.55, 2.16) {$\alpha$=1: \textbf{25\%} acc};
+  \node[font=\sffamily\tiny, color=AccentRed, fill=RoseBg, draw=AccentRed!55, rounded corners=2pt, inner sep=1.1pt, scale=0.64, align=center, anchor=north] at (2.55, 1.91) {Unc.\ $\alpha$=0, $U$=16: \textbf{5.5\%} (no time)};
+  \node[anchor=north, font=\sffamily\tiny, color=RuleGray] at (1.98, 0.02) {Steps between worker syncs $U$ ($8\times$H200)};
+  \node[draw=AccentBlue!85!black, fill=BlueBg, rounded corners=4pt, line width=0.6pt,
+        text width=4.05cm, align=center, font=\sffamily\tiny\bfseries, inner sep=3.4pt, text=RuleGray]
+        at (1.98, -0.78) {Retained KV matches sync 2.2--6.3$\times$ faster.};
+\end{scope}
+\end{tikzpicture}}
+\caption{\textbf{Keep the advantage live, not the KV cache.} Here $\alpha$ blends between the old rollout student probability ($\alpha=0$) and the live trainer probability ($\alpha=1$) inside the advantage, and $U$ is the number of optimizer steps between worker weight syncs. \textbf{(1)} Moving from stale ($\alpha=0$) to live ($\alpha=1$) cuts off-policy drift $569\times$ and eliminates heavy evaluation truncation (``trunc.'', 32k limit) on non-thinking math ($4\text{B}\!\to\!1.7\text{B}$). \textbf{(2)} Rebuilding rollout KV caches after weight syncs still allows mid-training collapse and 283 truncations at $\alpha=0$, while $\alpha=0.25$ hides a late drop; live $\alpha=1$ stays flat near synchronous training. \textbf{(3)} Retaining KV caches on $8\times$H200 GPUs runs $2.19\times$--$2.25\times$ faster on 7k math and $6.06\times$--$6.31\times$ faster on 64k multi-turn agents, avoiding the uncentered $\alpha=0$ collapse (5.5\% accuracy; orange bar shows centered $\alpha=0$) at sync gap $U=16$.}
+\label{fig:hero}
+\end{figure}

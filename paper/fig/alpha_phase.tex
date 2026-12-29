@@ -1,0 +1,61 @@
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.47\textwidth,
+  height=4.4cm,
+  ymode=log,
+  ymin=8e-4, ymax=3,
+  xmin=-0.1, xmax=2.1,
+  xtick={0,0.25,0.5,0.75,1.0,1.25,1.5,2.0},
+  xticklabels={0,.25,.5,.75,1,1.25,1.5,2},
+  xlabel={Advantage baseline coefficient $\alpha$},
+  ylabel={Post-step-50 median \texttt{sc\_drift\_share}},
+  grid=major,
+  grid style={dashed, gray!25},
+  tick label style={font=\scriptsize},
+  label style={font=\footnotesize},
+  title={(\textbf{a}) Drift Cliff at $\alpha=1$ ($569\times$)},
+  title style={font=\footnotesize\bfseries},
+  legend style={font=\tiny, at={(0.98,0.98)}, anchor=north east, draw=gray!40}
+]
+  \addplot[AccentOrange, thick, mark=*, mark size=2pt] coordinates {
+    (0.0,0.89867)(0.25,0.60664)(0.5,0.14955)(0.75,0.02036)(1.0,0.00280)(1.25,0.00180)(1.5,0.00207)(2.0,0.00158)
+  };
+  \addlegendentry{Median drift share}
+  \addplot[AccentTeal, dashed, thick] coordinates {(1.0,8e-4)(1.0,3)};
+  \node[font=\tiny\bfseries, color=AccentTeal, anchor=west] at (axis cs:1.03,0.035) {$\alpha=1$ boundary};
+\end{axis}
+\end{tikzpicture}
+\hfill
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.47\textwidth,
+  height=4.4cm,
+  ymode=log,
+  ymin=8e-6, ymax=3e-2,
+  xmin=-0.1, xmax=2.1,
+  xtick={0,0.25,0.5,0.75,1.0,1.25,1.5,2.0},
+  xticklabels={0,.25,.5,.75,1,1.25,1.5,2},
+  xlabel={Advantage baseline coefficient $\alpha$},
+  ylabel={Post-step-50 mean $|\texttt{sc\_correction}|$},
+  grid=major,
+  grid style={dashed, gray!25},
+  tick label style={font=\scriptsize},
+  label style={font=\footnotesize},
+  title={(\textbf{b}) Correction Magnitude ($655\times$)},
+  title style={font=\footnotesize\bfseries},
+  legend style={font=\tiny, at={(0.98,0.98)}, anchor=north east, draw=gray!40}
+]
+  \addplot[AccentBlue, thick, mark=square*, mark size=2pt] coordinates {
+    (0.0,0.012446)(0.25,0.009578)(0.5,0.001809)(0.75,0.001204)(1.0,0.000148)(1.25,0.000076)(1.5,0.000046)(2.0,0.000019)
+  };
+  \addlegendentry{Mean $|\mathrm{corr}|$}
+  \addplot[AccentTeal, dashed, thick] coordinates {(1.0,8e-6)(1.0,3e-2)};
+  \node[font=\tiny\bfseries, color=AccentOrange, align=left, anchor=south west] at (axis cs:0.02,0.000016) {$\alpha<1$:\\67--454 caps};
+  \node[font=\tiny\bfseries, color=AccentTeal, align=right, anchor=south east] at (axis cs:2.02,0.0012) {$\alpha\ge1$:\\13--20 caps};
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Quantitative phase cliff at $\alpha=1.00$.} Pair~1 8-point $\alpha$ sweep ($\mathrm{LR}=10^{-6}$, $U=16$, \texttt{in\_place}, $s1234$; $N=229$ updates in steps 50--278; run assignments in Appendix~\ref{app:v2-nodes}). (\textbf{a}) Median \texttt{sc\_drift\_share} drops $569\times$ ($0.8987\to0.0016$, flattening at $0.0016$--$0.0021$ for $\alpha\ge1.25$). (\textbf{b}) Mean $|\texttt{sc\_correction}|$ drops strictly monotonically by $655\times$ ($0.01245\to0.000019$). Rare single-step spikes still occur at $\alpha=1$ (Table~\ref{tab:p1_drift}), making medians and eval caps more informative than peaks; the 67--454 range reflects peak caps across checkpoints (Table~\ref{tab:p1_main}).}
+\label{fig:alpha_phase}
+\end{figure}

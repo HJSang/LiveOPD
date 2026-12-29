@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LiveOPD: Advantage Freshness Governs Stability in Asynchronous On-Policy Distillation</title>
+  <meta name="description" content="LiveOPD shows that the advantage baseline—not the rollout KV cache—governs stability in single-pass asynchronous on-policy distillation, cutting drift 569× and speeding up 64k multi-turn agents by 6.06×–6.31×." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <a class="brand" href="#top"><span class="brand-dot"></span>LiveOPD</a>
+    <div class="nav-links">
+      <a href="#abstract">Abstract</a>
+      <a href="#explore">Interactive Results</a>
+      <a href="#method">Method</a>
+      <a href="#recipe">Recipe</a>
+      <a href="#tables">Tables</a>
+      <a href="#bibtex">BibTeX</a>
+    </div>
+  </div>
+</nav>
+
+<main id="top" class="container">
+
+  <header class="hero">
+    <div class="pill-eyebrow">Research Paper &middot; Open Source Code &middot; 70-Run Math + 64k Agent Study</div>
+    <h1>LiveOPD: Advantage Freshness Governs Stability in Asynchronous On-Policy Distillation</h1>
+    <p class="subtitle">Keep the student probability live inside the advantage &mdash; not the KV cache &mdash; for stable, single-pass asynchronous on-policy distillation up to <strong>6.31&times; faster</strong>.</p>
+    <div class="authors">
+      Hejian Sang<sup>1,*</sup> &nbsp;&middot;&nbsp;
+      Yuanda Xu<sup>2</sup> &nbsp;&middot;&nbsp;
+      Zhengze Zhou<sup>3</sup> &nbsp;&middot;&nbsp;
+      Zhichen Zeng<sup>1</sup>
+    </div>
+    <div class="affils">
+      <sup>1</sup>RadixArk &nbsp;&nbsp; <sup>2</sup>Princeton University &nbsp;&nbsp; <sup>3</sup>Cornell University &nbsp;&nbsp; <sup>*</sup><code>hejian.sang@radixark.ai</code>
+    </div>
+    <div class="btn-row">
+      <a class="btn btn-primary" href="assets/liveopd-arxiv-v2.pdf" target="_blank" rel="noopener">&#128196; Paper PDF (v2)</a>
+      <a class="btn btn-teal" href="https://github.com/HJSang/LiveOPD" target="_blank" rel="noopener">&#128187; GitHub Code</a>
+      <a class="btn" href="https://github.com/HJSang/LiveOPD/tree/main/results" target="_blank" rel="noopener">&#128202; 70-Run Data</a>
+      <a class="btn" href="#bibtex">&#128279; BibTeX</a>
+    </div>
+
+    <div class="figure-card">
+      <img src="assets/fig1_hero.png" alt="Figure 1: LiveOPD overview — drift cliff at alpha=1, KV rebuild still crashes at alpha=0, and 2.2x-6.3x speedups on 8xH200" />
+      <p class="figure-caption">
+        <strong>Figure 1 | Keep the advantage live, not the KV cache.</strong>
+        <strong>&alpha;</strong> blends the stale rollout student probability (&alpha;=0) with the live trainer probability (&alpha;=1) inside the advantage, and <strong>U</strong> is the number of optimizer steps between worker weight syncs.
+        <strong>(1)</strong> Shifting from stale to live cuts off-policy drift 569&times; on non-thinking math (4B&rarr;1.7B).
+        <strong>(2)</strong> Rebuilding rollout KV caches after syncs still crashes mid-training and ends with 283 truncations at &alpha;=0; live &alpha;=1 stays flat near synchronous training.
+        <strong>(3)</strong> Retaining KV caches on 8&times;H200 GPUs runs 2.12&times;&ndash;2.25&times; faster on 7k math and 6.06&times;&ndash;6.31&times; faster on 64k multi-turn agents, avoiding uncentered &alpha;=0 collapse (5.5% accuracy at U=16).
+      </p>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-num orange">569&times;</div>
+        <div class="kpi-label">Lower median off-policy drift across &alpha; &isin; [0, 2] (655&times; lower |corr|)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-num blue">2.12&ndash;2.25&times;</div>
+        <div class="kpi-label">End-to-end speedup on 7k math (8&times;H200, retained KV)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-num teal">6.06&ndash;6.31&times;</div>
+        <div class="kpi-label">End-to-end speedup on 64k Terminal-Bench 2.1 agents (8&times;H200)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-num navy">1 scalar</div>
+        <div class="kpi-label">Teacher log-prob stored per sampled token; single forward/backward pass</div>
+      </div>
+    </div>
+  </header>
+
+  <section id="abstract">
+    <div class="section-head">
+      <h2>Abstract</h2>
+    </div>
+    <div class="card">
+      <p class="abstract-text">
+        Asynchronous on-policy distillation removes the straggler waits of training a student model on its own rollouts with teacher feedback, but stale rollouts destabilize reverse-KL learning. Across 70 math runs and 64k-context multi-turn agents using one teacher score per token, we compare keeping the student probability live inside the advantage against rebuilding rollout KV caches after weight updates. We show that <strong>the advantage baseline, not the KV cache, governs stability</strong>. Blending the stale rollout baseline (&alpha;=0) with the live trainer baseline (&alpha;=1) yields an exact gradient decomposition: any &alpha;&lt;1 <strong>repels the student from the sampling policy</strong>, while &alpha;&gt;1 adds a stabilizing anchor toward it. Off-policy drift drops <strong>569&times;</strong> across &alpha;=1 on non-thinking math (stabilizing by &alpha;=0.5 on thinking math), whereas stale baselines cause delayed oscillation and heavy length truncation. Rebuilding KV caches gives no reliable gain at &alpha;=1 and fails to prevent instability or truncation bloat at &alpha;=0. Retaining KV caches with live baselines (&alpha;=1.0 on agents; &alpha;=1.25 on math at LR=10<sup>&minus;6</sup>, shifting toward &alpha;=2.0 at 10<sup>&minus;5</sup>) matches synchronous distillation while running <strong>2.12&times;&ndash;2.25&times; faster on math and 6.06&times;&ndash;6.31&times; faster on 64k agents</strong>.
+      </p>
+      <div class="takeaway-grid">
+        <div class="takeaway">
+          <h3>1. Advantage Sign Flip at &alpha;=1</h3>
+          <p>Exact KL decomposition proves any &alpha;&lt;1 injects gradient ascent on KL(p &#8741; q), actively pushing the student away from its own sampler.</p>
+        </div>
+        <div class="takeaway">
+          <h3>2. KV Rebuild Does Not Cure Stale A<sub>0</sub></h3>
+          <p>Reconstructing attention KV state gives parity at &alpha;=1 (+0.15 pp P1, &minus;0.56 pp P2) but still crashes and bloats to 283/104 caps at &alpha;=0.</p>
+        </div>
+        <div class="takeaway">
+          <h3>3. Hidden Delayed Failures</h3>
+          <p>Single-checkpoint accuracy hides mid-checkpoint traps (&minus;6.94 pp after @186 peak) and 32k truncation spikes that only appear late in training.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="explore">
+    <div class="section-head">
+      <h2>Interactive Findings Explorer</h2>
+      <p>Hover over any point or bar for exact values from the 70-run math study and 8&times;H200 Terminal-Bench 2.1 benchmarks.</p>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-head">
+          <h3>Pair 1: 8-Point &alpha; Phase Cliff</h3>
+          <div class="seg-toggle">
+            <button type="button" class="active" data-metric="drift">Drift share</button>
+            <button type="button" data-metric="corr">|Correction|</button>
+          </div>
+        </div>
+        <svg id="chart-drift" class="chart-svg" viewBox="0 0 500 285" role="img" aria-label="Pair 1 alpha phase cliff"></svg>
+        <p class="chart-note">Pair 1 (4B&rarr;1.7B, LR=10<sup>&minus;6</sup>, U=16, N=229 post-step-50 updates, s1234).</p>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-head">
+          <h3>KV Rebuild vs. Retain Trajectories</h3>
+        </div>
+        <svg id="chart-traj" class="chart-svg" viewBox="0 0 500 285" role="img" aria-label="KV rebuild vs retain trajectories"></svg>
+        <p class="chart-note">Even after KV reconstruction, &alpha;=0 crashes at Step 186 and finishes with 283 eval truncations.</p>
+      </div>
+
+      <div class="chart-card full">
+        <div class="chart-head">
+          <h3>Hardware-Isolated 8&times;H200 End-to-End Speedups</h3>
+        </div>
+        <svg id="chart-speedup" class="chart-svg" viewBox="0 0 960 250" role="img" aria-label="8xH200 speedup bars"></svg>
+        <p class="chart-note">Synchronous barrier waits consume 76.5% of step time on 7k math and 93.9% on 64k multi-turn agents. Uncentered &alpha;=0 at U=16 collapses to 5.5% accuracy (timing omitted).</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="method">
+    <div class="section-head">
+      <h2>Method &amp; Gradient Decomposition</h2>
+      <p>Strictly one frozen teacher scalar per sampled token, computed inside a single trainer forward/backward pass.</p>
+    </div>
+    <div class="card">
+      <div class="eq-box">
+        A<sub>&alpha;</sub>(y) &nbsp;=&nbsp; log t(y) &minus; &alpha;&thinsp;log p(y) &minus; (1 &minus; &alpha;)&thinsp;log q(y)
+      </div>
+      <div class="eq-box">
+        &#x1D53C;<sub>q</sub>[ r(y)&thinsp;A<sub>&alpha;</sub>(y)&thinsp;g(y) ] &nbsp;=&nbsp; &minus;&nabla;<sub>&theta;</sub>KL(p &#8741; t) &nbsp;+&nbsp; (1 &minus; &alpha;)&thinsp;&nabla;<sub>&theta;</sub>KL(p &#8741; q)
+      </div>
+      <div class="regime-grid">
+        <div class="regime repel">
+          <strong>&alpha; &lt; 1 &middot; Stale (Repulsive)</strong>
+          Adds +(1&minus;&alpha;)&nabla;KL(p &#8741; q) ascent, pushing the student away from its own sampling policy and driving oscillation and truncation.
+        </div>
+        <div class="regime cancel">
+          <strong>&alpha; = 1 &middot; Live (Exact Cancel)</strong>
+          Repulsion vanishes identically. Even under TIS capping, p = t is the unique interior fixed point with zero per-draw update there.
+        </div>
+        <div class="regime anchor">
+          <strong>&alpha; &gt; 1 &middot; Proximal Anchor</strong>
+          Turns the discrepancy into a free anchor toward u<sub>&alpha;</sub> &prop; t<sup>1/&alpha;</sup>q<sup>1&minus;1/&alpha;</sup>, with default &alpha;=1.25 at LR=10<sup>&minus;6</sup> (shifting toward 2.0 at 10<sup>&minus;5</sup>).
+        </div>
+      </div>
+      <img src="assets/fig2_pipeline.png" alt="Figure 2: LiveOPD single-pass asynchronous pipeline" style="width:100%;height:auto;display:block;border-radius:8px;margin-top:10px;" />
+    </div>
+  </section>
+
+  <section id="recipe">
+    <div class="section-head">
+      <h2>Minimal Recommended Recipe</h2>
+      <p>One detached pass, zero stale checkpoints, zero replay passes, zero discarded trajectories.</p>
+    </div>
+    <div class="recipe-box">
+      <div class="recipe-title">Default Minimal LiveOPD Recipe (Single-Pass, 1 Teacher Score / Token)</div>
+      <div class="recipe-body">
+        <div class="recipe-eq">
+          &#x2112;(&theta;) &nbsp;=&nbsp; &minus;<sup>1</sup>&frasl;<sub>|I(&#x212C;)|</sub> &sum;<sub>i&isin;I(&#x212C;)</sub> sg[ min(p<sub>i</sub> / q<sub>i</sub>, 2) &middot; (log t<sub>i</sub> &minus; &alpha;&thinsp;log p<sub>i</sub> &minus; (1&minus;&alpha;)&thinsp;log q<sub>i</sub>) ] &thinsp;log p<sub>&theta;</sub>(y<sub>i</sub> | x<sub>i</sub>)
+        </div>
+        <div class="recipe-grid">
+          <div class="recipe-row"><span>Advantage baseline</span><span>&alpha;=1.25 (math, LR=10<sup>&minus;6</sup>); &alpha;=1.0 (64k agents)</span></div>
+          <div class="recipe-row"><span>Rollout KV cache</span><span>Retain (<code>in_place</code>); no rebuild</span></div>
+          <div class="recipe-row"><span>Importance weight</span><span>TIS, w = min(p/q, 2) (no PPO clip, not w=1)</span></div>
+          <div class="recipe-row"><span>Score centering</span><span>Off (regime-dependent at &alpha;=0)</span></div>
+          <div class="recipe-row"><span>Teacher feedback</span><span>1 scalar log t(y) per sampled token</span></div>
+          <div class="recipe-row"><span>Sync gap &amp; pass</span><span>U = 4&ndash;16, fused 1-pass, const. LR=10<sup>&minus;6</sup></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tables">
+    <div class="section-head">
+      <h2>Complete Summary Tables</h2>
+      <p>Switch tabs to inspect Pair 1 (non-thinking math), Pair 2 (thinking math), 64k TB2.1 agents, higher-LR controls, and prior-work positioning.</p>
+    </div>
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="p1">Pair 1 (36 runs)</button>
+      <button type="button" class="tab-btn" data-tab="p2">Pair 2 (29 runs)</button>
+      <button type="button" class="tab-btn" data-tab="tb21">64k Agents (TB2.1)</button>
+      <button type="button" class="tab-btn" data-tab="lr">Higher LR Controls</button>
+      <button type="button" class="tab-btn" data-tab="related">vs. AsyncOPD &amp; f-OPD</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead id="results-thead"></thead>
+        <tbody id="results-tbody"></tbody>
+      </table>
+    </div>
+    <p id="results-note" class="chart-note" style="margin-top:10px;"></p>
+
+    <div class="figure-card" style="margin-top:22px;">
+      <img src="assets/fig3_phase.png" alt="Figure 3: Drift share and correction magnitude phase cliff at alpha=1" />
+      <p class="figure-caption">
+        <strong>Figure 3 | Quantitative phase cliff at &alpha;=1.00.</strong>
+        Post-step-50 median <code>sc_drift_share</code> drops 569&times; (0.8987 &rarr; 0.0016) and mean <code>|sc_correction|</code> drops strictly monotonically by 655&times; (0.01245 &rarr; 0.000019). The 67&ndash;454 range reflects peak eval caps across checkpoints.
+      </p>
+    </div>
+  </section>
+
+  <section id="bibtex">
+    <div class="section-head">
+      <h2>Citation</h2>
+    </div>
+    <div class="code-box">
+      <button type="button" class="copy-btn" id="copy-bibtex">Copy</button>
+      <pre id="bibtex-content">@article{sang2026liveopd,
+  title   = {LiveOPD: Advantage Freshness Governs Stability in Asynchronous On-Policy Distillation},
+  author  = {Sang, Hejian and Xu, Yuanda and Zhou, Zhengze and Zeng, Zhichen},
+  year    = {2026},
+  url     = {https://hjsang.github.io/LiveOPD/}
+}</pre>
+    </div>
+  </section>
+
+  <footer>
+    <p>
+      <strong>LiveOPD</strong> &middot;
+      <a href="https://github.com/HJSang/LiveOPD" target="_blank" rel="noopener">GitHub Repository</a> &middot;
+      <a href="assets/liveopd-arxiv-v2.pdf" target="_blank" rel="noopener">Paper PDF (v2, 27 pp.)</a> &middot;
+      <a href="https://github.com/HJSang/LiveOPD/blob/main/PROVENANCE.md" target="_blank" rel="noopener">Provenance</a> &middot;
+      <a href="https://github.com/HJSang/LiveOPD/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0 License</a>
+    </p>
+    <p>Built on <a href="https://github.com/radixark/miles" target="_blank" rel="noopener">Miles</a> and <a href="https://github.com/sgl-project/sglang" target="_blank" rel="noopener">SGLang</a>. Research code and evaluation summaries released December 2026.</p>
+  </footer>
+
+</main>
+
+<div id="tooltip" class="tooltip"></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+run,label,sync,lr,alpha,mode,centered,arm,seed,updates,aime24_c,aime24_n,aime24_pct,aime24_cap,aime24_len,aime25_c,aime25_n,aime25_pct,aime25_cap,aime25_len,amc23_c,amc23_n,amc23_pct,amc23_cap,amc23_len,math500_c,math500_n,math500_pct,math500_cap,math500_len,eval_elapsed_s,train_elapsed_s
+p2-sr-noise-async_a1-s1235,async_a1,False,1e-06,1,in_place,False,sc_uncentered,1235,279,238,480,49.583,6,9986.5,168,480,35.000,3,10164.3,549,640,85.781,4,6637.1,,,,,,684.1,11589.6
+p2-sr-noise-async_a125-s1235,async_a125,False,1e-06,1.25,in_place,False,sc_uncentered,1235,279,245,480,51.042,4,9960.7,186,480,38.750,2,9905.6,552,640,86.250,3,6713.3,,,,,,665.4,34953.8
+p2-sr-noise-async_R-s1235,async_R,False,1e-06,1,retract,False,sc_uncentered,1235,279,223,480,46.458,3,10309.0,164,480,34.167,3,10422.7,554,640,86.562,4,6759.4,,,,,,689.2,36229.9
+p2-sr-noise-async_C-s1235,async_C,False,1e-06,,in_place,True,sc_opd,1235,279,250,480,52.083,4,9894.0,172,480,35.833,4,10151.1,563,640,87.969,3,6674.2,,,,,,684.2,35119.8
+p2-sr-noise-async_ppo-s1235,async_ppo,False,1e-06,,in_place,False,ppo_clip,1235,279,226,480,47.083,3,8372.0,169,480,35.208,0,7885.3,553,640,86.406,1,5404.3,,,,,,537.1,7659.2
+p2-sr-noise-async_a0-s1235,async_a0,False,1e-06,0,in_place,False,sc_uncentered,1235,279,233,480,48.542,18,14624.1,156,480,32.500,25,15952.8,538,640,84.062,19,10674.4,,,,,,1049.0,35939.8
+t2-srn-sync_a125-s1235,sync_a125,True,1e-06,1.25,sync,False,sc_uncentered,1235,279,231,480,48.125,5,10251.7,177,480,36.875,1,9868.3,557,640,87.031,4,6585.2,,,,,,667.0,35699.8
+t2-srn-sync_a1-s1235,sync_a1,True,1e-06,1,sync,False,sc_uncentered,1235,279,243,480,50.625,8,10482.7,184,480,38.333,0,9841.9,553,640,86.406,0,6794.1,,,,,,670.2,35729.6
+t2-srn-async_unit_a125-s1235,async_unit_a125,False,1e-06,1.25,in_place,False,sc_none_unc,1235,279,245,480,51.042,7,9927.3,169,480,35.208,0,9918.3,554,640,86.562,3,6675.5,,,,,,665.6,35580.0
+t2-srn-async_a0_R-s1235,async_a0_R,False,1e-06,0,retract,False,sc_uncentered,1235,279,242,480,50.417,31,15966.3,160,480,33.333,36,17216.1,505,640,78.906,37,12837.1,,,,,,1191.3,36331.7

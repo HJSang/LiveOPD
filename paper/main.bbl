@@ -1,0 +1,195 @@
+\begin{thebibliography}{37}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Agarwal et~al.(2024)Agarwal, Vieillard, Zhou, Stanczyk, Ramos, Geist, and Bachem]{agarwal2024gkd}
+Agarwal, R., Vieillard, N., Zhou, Y., Stanczyk, P., Ramos, S., Geist, M., and Bachem, O.
+\newblock On-policy distillation of language models: Learning from self-generated mistakes.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2024.
+
+\bibitem[Bai et~al.(2026)Bai, Ye, Zhang, Kumar, and Zhang]{bai2026rsc}
+Bai, H., Ye, C., Zhang, X., Kumar, A., and Zhang, T.
+\newblock Regularized score centering.
+\newblock \emph{arXiv preprint arXiv:2611.21791}, 2026.
+
+\bibitem[Chen et~al.(2026{\natexlab{a}})Chen, Chen, Yang, Xu, Lin, Liang, Zhou, Wang, and Chen]{chen2026flashopd}
+Chen, W., Chen, J., Yang, Y., Xu, Z., Lin, J., Liang, Y., Zhou, X., Wang, K., and Chen, R.
+\newblock {Flash-OPD}: Fast on-policy distillation.
+\newblock \emph{arXiv preprint arXiv:2610.06105}, 2026{\natexlab{a}}.
+
+\bibitem[Chen et~al.(2026{\natexlab{b}})Chen, Zhang, and Wu]{chen2026fopd}
+Chen, X., Zhang, S., and Wu, J.
+\newblock {$f$-OPD}: Stabilizing long-horizon on-policy distillation with freshness-aware control.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2026{\natexlab{b}}.
+\newblock \mbox{arXiv:2605.17862}.
+
+\bibitem[{DeepSeek-AI}(2025)]{deepseek2025r1}
+{DeepSeek-AI}.
+\newblock {DeepSeek-R1}: Incentivizing reasoning capability in {LLMs} via reinforcement learning.
+\newblock \emph{arXiv preprint arXiv:2501.12948}, 2025.
+
+\bibitem[Fu et~al.(2025)Fu, Gao, Shen, Zhu, Mei, He, Xu, Wei, Mei, Wang, Yang, Yuan, and Wu]{fu2025areal}
+Fu, W., Gao, J., Shen, X., Zhu, C., Mei, Z., He, C., Xu, S., Wei, G., Mei, J., Wang, J., Yang, T., Yuan, B., and Wu, Y.
+\newblock {AReaL}: A large-scale asynchronous reinforcement learning system for language reasoning.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2025.
+
+\bibitem[Gu et~al.(2024)Gu, Dong, Wei, and Huang]{gu2024minillm}
+Gu, Y., Dong, L., Wei, F., and Huang, M.
+\newblock {MiniLLM}: Knowledge distillation of large language models.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2024.
+
+\bibitem[Han \& Hu(2026)Han and Hu]{han2026baselines}
+Han, S. and Hu, Z.
+\newblock Baselines and score centering in policy gradient estimation.
+\newblock \emph{arXiv preprint arXiv:2610.22263}, 2026.
+
+\bibitem[He et~al.(2025)He, Qu, Liu, Chen, Zuo, Qian, Zhang, Chen, Xiao, Cui, Ding, and Liu]{he2025justrl}
+He, B., Qu, Z., Liu, Z., Chen, Y., Zuo, Y., Qian, C., Zhang, K., Chen, W., Xiao, C., Cui, G., Ding, N., and Liu, Z.
+\newblock {JustRL}: Scaling a 1.5{B} {LLM} with a simple {RL} recipe.
+\newblock \emph{arXiv preprint arXiv:2512.16649}, 2025.
+
+\bibitem[He et~al.(2026{\natexlab{a}})He, Yi, Sun, Xiao, and Wen]{he2026termination}
+He, C., Yi, W., Sun, C., Xiao, C., and Wen, L.
+\newblock Learning when to continue and when to stop: {T}ermination-aware {OPSD}.
+\newblock \emph{arXiv preprint arXiv:2611.19925}, 2026{\natexlab{a}}.
+
+\bibitem[He et~al.(2026{\natexlab{b}})He, Chen, Guo, Zhu, Tian, Ge, Ren, He, Chen, Shang, Wang, Zhang, King, and Liu]{he2026sweopd}
+He, Y., Chen, Y., Guo, C., Zhu, J., Tian, Z., Ge, H., Ren, Z., He, H., Chen, B., Shang, J., Wang, S., Zhang, Y., King, I., and Liu, J.
+\newblock {SWE-OPD}: On-policy distillation for agentic coding.
+\newblock \emph{arXiv preprint arXiv:2611.21020}, 2026{\natexlab{b}}.
+
+\bibitem[Hendrycks et~al.(2021)Hendrycks, Burns, Kadavath, Arora, Basart, Tang, Song, and Steinhardt]{hendrycks2021math}
+Hendrycks, D., Burns, C., Kadavath, S., Arora, A., Basart, S., Tang, E., Song, D., and Steinhardt, J.
+\newblock Measuring mathematical problem solving with the {MATH} dataset.
+\newblock \emph{arXiv preprint arXiv:2103.03874}, 2021.
+
+\bibitem[Hou et~al.(2026)Hou, Li, Li, Liu, Huang, Dong, Wang, Tuo, Wu, Peng, Tian, Zhao, Wang, and Wang]{hou2026careopd}
+Hou, H., Li, G., Li, R., Liu, Y., Huang, Z., Dong, S., Wang, C., Tuo, K., Wu, H., Peng, Z., Tian, K., Zhao, J., Wang, D., and Wang, J.
+\newblock Collect for coverage, replay with evidence: Adaptive and efficient on-policy distillation for long-horizon agents.
+\newblock \emph{arXiv preprint arXiv:2611.34756}, 2026.
+
+\bibitem[Ivison et~al.(2026)Ivison, Yin, Shao, Xiao, Lambert, and Hajishirzi]{ivison2026tmax}
+Ivison, H., Yin, J.~O., Shao, R., Xiao, T., Lambert, N., and Hajishirzi, H.
+\newblock {Tmax}: A simple recipe for terminal agents.
+\newblock \emph{arXiv preprint arXiv:2606.23321}, 2026.
+
+\bibitem[Kang et~al.(2026)Kang, Galim, Oh, Kang, Park, Kim, Lee, Kim, Tiwari, Zeng, Koo, and Lee]{kang2026asyncopd}
+Kang, W., Galim, K., Oh, S., Kang, M., Park, S., Kim, D., Lee, M., Kim, M., Tiwari, R., Zeng, Y., Koo, H.~I., and Lee, K.
+\newblock {AsyncOPD}: How stale can on-policy distillation be?
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2026.
+\newblock \mbox{arXiv:2606.24143}.
+
+\bibitem[{Kimi Team}(2025)]{kimiteam2025k15}
+{Kimi Team}.
+\newblock {Kimi} k1.5: Scaling reinforcement learning with {LLMs}.
+\newblock \emph{arXiv preprint arXiv:2501.12599}, 2025.
+
+\bibitem[Li et~al.(2026)Li, Zuo, He, Zhang, Xiao, Qian, Yu, Gao, Yang, Liu, and Ding]{li2026rethinking}
+Li, Y., Zuo, Y., He, B., Zhang, J., Xiao, C., Qian, C., Yu, T., Gao, H.-a., Yang, W., Liu, Z., and Ding, N.
+\newblock Rethinking on-policy distillation of large language models: Phenomenology, mechanism, and recipe.
+\newblock \emph{arXiv preprint arXiv:2604.13016}, 2026.
+
+\bibitem[Lightman et~al.(2023)Lightman, Kosaraju, Burda, Edwards, Baker, Lee, Leike, Schulman, Sutskever, and Cobbe]{lightman2023verify}
+Lightman, H., Kosaraju, V., Burda, Y., Edwards, H., Baker, B., Lee, T., Leike, J., Schulman, J., Sutskever, I., and Cobbe, K.
+\newblock Let's verify step by step.
+\newblock \emph{arXiv preprint arXiv:2305.20050}, 2023.
+
+\bibitem[Liu et~al.(2026)Liu, Fang, and Agarwal]{liu2026driftdistance}
+Liu, S., Fang, Q., and Agarwal, S.
+\newblock Drift and distance: When is score centering enough in asynchronous {RL}?
+\newblock \emph{arXiv preprint arXiv:2612.21267}, 2026.
+
+\bibitem[Luo et~al.(2026)Luo, Chuang, Wang, Xu, Han, Zhang, and Braverman]{luo2026demystifying}
+Luo, F., Chuang, Y.-N., Wang, G., Xu, Z., Han, X., Zhang, T., and Braverman, V.
+\newblock Demystifying {OPD}: {L}ength inflation and stabilization strategies for large language models.
+\newblock \emph{arXiv preprint arXiv:2604.08527}, 2026.
+
+\bibitem[Marek \& Ryabinin(2026)Marek and Ryabinin]{score_centering_2026}
+Marek, M. and Ryabinin, M.
+\newblock Score centering stabilizes off-policy reinforcement learning.
+\newblock \emph{arXiv preprint arXiv:2609.20807}, 2026.
+
+\bibitem[Merrill et~al.(2026)Merrill, Shaw, Carlini, Li, Raj, Bercovich, Shi, Shin, Walshe, Buchanan, et~al.]{merrill2026terminalbench}
+Merrill, M.~A., Shaw, A.~G., Carlini, N., Li, B., Raj, H., Bercovich, I., Shi, L., Shin, J.~Y., Walshe, T., Buchanan, E.~K., et~al.
+\newblock {Terminal-Bench}: Benchmarking agents on hard, realistic tasks in command line interfaces.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2026.
+
+\bibitem[Pich{\'e} et~al.(2026)Pich{\'e}, Kamalloo, Pardinas, Chen, and Bahdanau]{piche2025pipelinerl}
+Pich{\'e}, A., Kamalloo, E., Pardinas, R., Chen, X., and Bahdanau, D.
+\newblock {PipelineRL}: Faster on-policy reinforcement learning for long sequence generation.
+\newblock \emph{Transactions on Machine Learning Research}, 2026.
+
+\bibitem[Plyusov et~al.(2026)Plyusov, Gorbatovski, Malakhov, Balagansky, Shaposhnikov, Korotyshova, and Gavrilov]{plyusov2026blending}
+Plyusov, D., Gorbatovski, A., Malakhov, A., Balagansky, N., Shaposhnikov, B., Korotyshova, D., and Gavrilov, D.
+\newblock Trust-region behavior blending for on-policy distillation.
+\newblock \emph{arXiv preprint arXiv:2605.31159}, 2026.
+
+\bibitem[{Qwen Team}(2025)]{yang2025qwen3}
+{Qwen Team}.
+\newblock {Qwen3} technical report.
+\newblock \emph{arXiv preprint arXiv:2505.09388}, 2025.
+
+\bibitem[Schulman et~al.(2017)Schulman, Wolski, Dhariwal, Radford, and Klimov]{schulman2017ppo}
+Schulman, J., Wolski, F., Dhariwal, P., Radford, A., and Klimov, O.
+\newblock Proximal policy optimization algorithms.
+\newblock \emph{arXiv preprint arXiv:1707.06347}, 2017.
+
+\bibitem[{The Terminal-Bench Team}(2026)]{terminalbench2026release}
+{The Terminal-Bench Team}.
+\newblock {Terminal-Bench 2.1}, May 2026.
+\newblock URL \url{https://www.tbench.ai/news/terminal-bench-2-1}.
+
+\bibitem[Wang et~al.(2026)Wang, Liu, Chen, Ruan, Pang, Su, Xie, Zeng, Zeng, and Zhao]{wang2026divopd}
+Wang, H., Liu, Z., Chen, Z., Ruan, J., Pang, C., Su, Z., Xie, W., Zeng, Z., Zeng, K., and Zhao, T.
+\newblock {DivOPD}: Spread wide, look close for asynchronous on-policy distillation of multi-turn agents.
+\newblock \emph{arXiv preprint arXiv:2609.34838}, 2026.
+
+\bibitem[Wu et~al.(2026)Wu, Qi, Ji, and Gao]{wu2026asyncopsd}
+Wu, X., Qi, Q., Ji, Y., and Gao, S.
+\newblock Asynchronous on-policy self-distillation.
+\newblock \emph{arXiv preprint arXiv:2610.25880}, 2026.
+
+\bibitem[Xu et~al.(2026)Xu, Sang, Zhou, Hamidi, Li, Jain, and Geramifard]{xu2026deltamopd}
+Xu, Y., Sang, H., Zhou, Z., Hamidi, S.~M., Li, X., Jain, R., and Geramifard, A.
+\newblock Composing what each teacher learned: Delta distillation for multi-teacher on-policy learning.
+\newblock \emph{arXiv preprint arXiv:2610.10460}, 2026.
+
+\bibitem[Yang et~al.(2026)Yang, Yu, Li, Zhao, Zhang, Bansal, Yao, Killian, and Zhang]{yang2026eos}
+Yang, Y., Yu, T., Li, S., Zhao, K., Zhang, X., Bansal, C., Yao, H., Killian, T.~W., and Zhang, W.
+\newblock When {EOS} tokens disagree: {U}nderstanding length inflation in on-policy distillation.
+\newblock \emph{arXiv preprint arXiv:2609.20511}, 2026.
+
+\bibitem[Yu et~al.(2026)Yu, Wang, Jiang, Zhang, Chai, Jiang, Yoneki, and Shi]{yu2026mismatch}
+Yu, C., Wang, Z., Jiang, S., Zhang, S., Chai, C., Jiang, Y., Yoneki, E., and Shi, T.
+\newblock How much training-inference mismatch can on-policy distillation tolerate?
+\newblock \emph{arXiv preprint arXiv:2611.11450}, 2026.
+
+\bibitem[Yu et~al.(2025)Yu, Zhang, Zhu, Yuan, Zuo, Yue, Dai, Fan, Liu, Liu, Liu, Lin, Lin, Ma, Sheng, Tong, Zhang, Zhang, Zhang, Zhu, Zhu, Chen, Chen, Wang, Yu, Song, Wei, Zhou, Liu, Ma, Zhang, Yan, Qiao, Wu, and Wang]{yu2025dapo}
+Yu, Q., Zhang, Z., Zhu, R., Yuan, Y., Zuo, X., Yue, Y., Dai, W., Fan, T., Liu, G., Liu, L., Liu, X., Lin, H., Lin, Z., Ma, B., Sheng, G., Tong, Y., Zhang, C., Zhang, M., Zhang, W., Zhu, H., Zhu, J., Chen, J., Chen, J., Wang, C., Yu, H., Song, Y., Wei, X., Zhou, H., Liu, J., Ma, W.-Y., Zhang, Y.-Q., Yan, L., Qiao, M., Wu, Y., and Wang, M.
+\newblock {DAPO}: An open-source {LLM} reinforcement learning system at scale.
+\newblock \emph{arXiv preprint arXiv:2503.14476}, 2025.
+
+\bibitem[Zhang et~al.(2026)Zhang, Liao, Zeng, Wang, Li, Zhao, Sun, and Hong]{zhang2026dynamics}
+Zhang, X., Liao, Z., Zeng, S., Wang, Z., Li, J., Zhao, X., Sun, H., and Hong, M.
+\newblock When students fail to learn from teachers: {L}earning dynamics of on-policy distillation.
+\newblock \emph{arXiv preprint arXiv:2611.27125}, 2026.
+
+\bibitem[Zheng et~al.(2024)Zheng, Yin, Xie, Sun, Huang, Yu, Cao, Kozyrakis, Stoica, Gonzalez, Barrett, and Sheng]{zheng2024sglang}
+Zheng, L., Yin, L., Xie, Z., Sun, C., Huang, J., Yu, C.~H., Cao, S., Kozyrakis, C., Stoica, I., Gonzalez, J.~E., Barrett, C., and Sheng, Y.
+\newblock {SGLang}: Efficient execution of structured language model programs.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2024.
+
+\bibitem[Zhou et~al.(2026)Zhou, Zheng, Li, Peng, Xu, and Chen]{zhou2026turnopd}
+Zhou, Y., Zheng, K., Li, H., Peng, D., Xu, C., and Chen, J.
+\newblock {TurnOPD}: Making on-policy distillation turn-aware for efficient long-horizon agent training.
+\newblock \emph{arXiv preprint arXiv:2607.05804}, 2026.
+
+\bibitem[Zhu \& Wang(2026)Zhu and Wang]{zhu2026streamingopd}
+Zhu, Y. and Wang, D.
+\newblock Streaming on-policy distillation: Decoupling three clocks for stage-wise supervision consumption.
+\newblock \emph{arXiv preprint arXiv:2611.22298}, 2026.
+
+\end{thebibliography}

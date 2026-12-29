@@ -1,0 +1,333 @@
+\documentclass[10pt]{article}
+\usepackage{liveopd_style}
+\usepackage{float}
+\usepackage{array}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\definecolor{bpOurs}{RGB}{0,114,178}
+\definecolor{bpPrior}{RGB}{213,94,0}
+\definecolor{bpData}{RGB}{0,158,115}
+\definecolor{bpAccent}{RGB}{230,159,0}
+\definecolor{bpGray}{RGB}{110,110,110}
+\definecolor{bpLight}{RGB}{238,238,238}
+\colorlet{bpOursFill}{bpOurs!18}
+\colorlet{bpPriorFill}{bpPrior!15}
+\colorlet{bpDataFill}{bpData!15}
+\providecommand{\fig}[1]{Figure~\ref{#1}}
+\providecommand{\tab}[1]{Table~\ref{#1}}
+\providecommand{\floatplacement}{htbp}
+
+\title{LiveOPD: Advantage Freshness Governs Stability\\in Asynchronous On-Policy Distillation}
+\shorttitle{LiveOPD: Asynchronous On-Policy Distillation}
+\headerdate{2026-12-28}
+
+\author{
+  \textbf{Hejian Sang}$^{1,*}$\quad
+  \textbf{Yuanda Xu}$^{2}$\quad
+  \textbf{Zhengze Zhou}$^{3}$\quad
+  \textbf{Zhichen Zeng}$^{1}$\\[3pt]
+  {\small $^{1}$RadixArk\quad $^{2}$Princeton University\quad $^{3}$Cornell University}\\
+  {\small $^{*}$Corresponding author:\ \href{mailto:hejian.sang@radixark.ai}{\texttt{hejian.sang@radixark.ai}}}
+}
+\date{}
+
+\begin{document}
+\maketitle
+
+\input{fig/hero_overview}
+
+\begin{abstract}
+Asynchronous on-policy distillation removes the straggler waits of training a student model on its own rollouts with teacher feedback, but stale rollouts destabilize reverse-KL learning. Across 70 math runs and 64k-context multi-turn agents using one teacher score per token, we compare keeping the student probability live inside the advantage against rebuilding rollout KV caches after weight updates. We show that \textbf{the advantage baseline, not the KV cache, governs stability}. Blending the stale rollout baseline ($\alpha=0$) with the live trainer baseline ($\alpha=1$) yields an exact gradient decomposition: any $\alpha<1$ \textbf{repels the student from the sampling policy}, while $\alpha>1$ adds a stabilizing anchor toward it. Off-policy drift drops \textbf{569$\boldsymbol{\times}$} across $\alpha=1$ on non-thinking math (stabilizing by $\alpha=0.5$ on thinking math), whereas stale baselines cause delayed oscillation and heavy length truncation. Rebuilding KV caches gives no reliable gain at $\alpha=1$ and fails to prevent instability or truncation bloat at $\alpha=0$. Retaining KV caches with live baselines ($\alpha=1.0$ on agents; $\alpha=1.25$ on math at $\mathrm{LR}=10^{-6}$, shifting toward $\alpha=2.0$ at $10^{-5}$) matches synchronous distillation while running \textbf{2.12$\boldsymbol{\times}$--2.25$\boldsymbol{\times}$ faster on math and 6.06$\boldsymbol{\times}$--6.31$\boldsymbol{\times}$ faster on 64k agents}.
+\end{abstract}
+
+\section{Introduction}
+
+On-policy distillation (OPD) trains a student language model on its own rollouts using per-token teacher log-probabilities~\citep{agarwal2024gkd,gu2024minillm,li2026rethinking}. In long-horizon reasoning and multi-turn agents, slow trajectories stall synchronous batches~\citep{kang2026asyncopd}. Asynchronous pipelines remove that barrier by updating the student while workers keep decoding~\citep{fu2025areal,piche2025pipelinerl,kang2026asyncopd}.
+
+Closest to our work, AsyncOPD~\citep{kang2026asyncopd} shows that forward KL resists staleness better than reverse KL, using multi-sample teacher caches and KV-state reconstruction (\S\ref{sec:related}, Table~\ref{tab:vs_asyncopd}). Here we ask a leaner question: \emph{when storing only one teacher scalar per sampled token, which state actually needs to stay current?}
+
+The answer sits inside the advantage baseline (Figure~\ref{fig:hero}). Letting $t$, $p$, and $q$ denote teacher, live trainer, and stale sampler probabilities, the family $A_\alpha$ blends stale ($\alpha=0$) and live ($\alpha=1$) baselines (\S\ref{sec:prelim}). Under exact importance weighting, its expected gradient splits into reverse-KL descent toward the teacher plus $(1-\alpha)\nabla_\theta\KL(p\parallel q)$: any $\alpha<1$ actively repels the student from the sampler, while $\alpha>1$ anchors it toward the sampler.
+
+\input{fig/paper_overview}
+
+We test this prediction with \textbf{LiveOPD} across non-thinking math, thinking math, and 64k-context multi-turn Terminal-Bench~2.1 agents~\citep{ivison2026tmax,merrill2026terminalbench,terminalbench2026release} (Figure~\ref{fig:overview}). To keep the narrative concise and readable, the main text presents summary tables and decisive comparisons; complete per-run logs, confidence intervals, and legacy archives appear in Appendices~\ref{app:roadmap}--\ref{app:centering} (indexed in Table~\ref{tab:app_roadmap}). Our contributions are:
+\begin{enumerate}
+  \item \textbf{KL-repulsion mechanism (\S\ref{sec:kl-mech}).} Exact decomposition explains the $569\times$ drift drop at $\alpha=1$ on non-thinking math and why higher learning rates shift stability toward $\alpha=2.0$.
+  \item \textbf{Single-pass, 1-token recipe (\S\ref{sec:recipe}).} One scalar $\log t(y)$ per sampled token recovers $67\%$--$89\%$ of RL-teacher math gaps (and $20\%$--$24\%$ on 64k agents).
+  \item \textbf{KV decoupling (\S\ref{sec:cache-policy}).} Rebuilding rollout KV caches neither improves $\alpha=1$ accuracy nor fixes $\alpha=0$ crashes, truncations, or length bloat.
+  \item \textbf{Delayed failure phenomenology (\S\ref{sec:phenomenology}).} At $\mathrm{LR}=10^{-6}$, stale baselines hide behind mid-epoch peaks and late truncation spikes, missed by single-checkpoint evaluation.
+  \item \textbf{64k agent scaling (\S\ref{sec:tmax4k}, \S\ref{sec:recipe}).} Retained-KV async runs $2.2\times$ faster on math and $6.1\times$--$6.3\times$ faster on 64k agents, where larger update intervals expose uncentered $\alpha=0$ collapse.
+\end{enumerate}
+
+\section{Method and Experimental Setup}
+\label{sec:prelim}
+
+\subsection{Continuous Advantage Family and Gradient Decomposition}
+For prompt prefix $x$ and sampled token $y$, let $t(y)$ be the frozen teacher probability, $p(y)=p_\theta(y\mid x)$ the current trainer probability, and $q(y)$ the probability recorded when $y$ was drawn (possibly under older weights; cf.~\citealp{li2026rethinking}). Every $U$ updates, SGLang~\citep{zheng2024sglang} rollout workers load updated weights while either retaining KV caches (\emph{Retain}) or reconstructing them (\emph{Rebuild}).
+
+We define the detached advantage family ($\alpha\ge 0$):
+\begin{equation}
+  A_\alpha(y) = \log t(y) - \alpha\log p(y) - (1-\alpha)\log q(y),
+  \label{eq:advantage}
+\end{equation}
+where $\alpha=0$ is the stale sampler baseline, $\alpha=1$ is the live trainer baseline, and $\alpha>1$ adds a proximal anchor. With detached importance weight $w_i \in \{1,\, p/q,\, \min(p/q, 2)\}$ (our default is \emph{truncated importance sampling}, TIS, with cap $2$, i.e.\ $w_i = \min(p_i/q_i, 2)$, rather than PPO clipping), LiveOPD computes $p$ once inside the backward pass and minimizes
+\begin{equation}
+  \mathcal{L}(\theta) = -\frac{1}{|I(\mathcal{B})|}\sum_{i\in I(\mathcal{B})}\sg\bigl[w_i(y_i)\,A_{\alpha,i}(y_i)\bigr]\log p_\theta(y_i\mid x_i).
+  \label{eq:batch_loss}
+\end{equation}
+At a fixed prefix with exact importance ratio $r(y)=p(y)/q(y)$ and score $g(y)=\nabla_\theta\log p(y)$, the expected negative gradient decomposes exactly (proof in Appendix~\ref{app:derivation}):
+\begin{equation}
+  \E_{y\sim q}\bigl[r(y)A_\alpha(y)g(y)\bigr] = -\nabla_\theta\KL(p\parallel t) + (1-\alpha)\nabla_\theta\KL(p\parallel q).
+  \label{eq:kl-decomp}
+\end{equation}
+Any $\alpha<1$ injects gradient ascent on $\KL(p\parallel q)$, actively pushing the student away from the sampling policy. That repulsion vanishes only at $\alpha=1$, and for $\alpha>1$ turns into a proximal anchor corresponding to distilling toward $u_\alpha(v)\propto t(v)^{1/\alpha}q(v)^{1-1/\alpha}$.
+
+This requirement is not an artifact of exact importance weighting. Write $\Delta_\alpha^z=\E_{y\sim q}[w(y)A_\alpha(y)(e_y-p)]$ for the expected negative logit direction at a fixed prefix (with unit vector $e_y$).
+
+\begin{proposition}[Agreement at a fixed prefix]
+\label{prop:sc_opd}
+Let $p,q,t$ have full support on a common finite vocabulary, and use Eq.~\eqref{eq:advantage} for any $\alpha\ge 0$ with the same finite, strictly positive detached weights $w$ across $\alpha$ (including TIS). For the live baseline ($\alpha=1$), $p=t$ is the unique interior zero of $\Delta_1^z$, and the update vanishes on every draw there. For $q\ne t$, at $p=t$ the same weights give
+\begin{equation}
+\label{eq:agreement}
+  \Delta_\alpha^z=(1-\alpha)\Delta_0^z,\qquad \Delta_0^z\ne 0.
+\end{equation}
+\end{proposition}
+\noindent The proof appears in Appendix~\ref{app:proof_prop1} (together with a per-draw Lyapunov test in Proposition~\ref{prop:draw}). On a two-token example with $q=(0.1,0.9)$, $p=t=(0.4,0.6)$, and cap $2$, the stale baseline ($\alpha=0$) still pushes the first logit upward by $+0.264$; $\alpha=0.5$ halves that push, $\alpha=2$ reverses it, and only $\alpha=1$ leaves agreement untouched.
+
+\subsection{Three Pillars and Shared Protocol}
+\label{sec:protocol}
+\label{sec:generalization}
+Following \citet{li2026rethinking}, both math suites train for one full epoch ($279$ updates, batch $64\times 4=256$, max response $7{,}168$, constant Adam $\mathrm{LR}=10^{-6}$, sampled-token loss, \texttt{\textbackslash boxed\{\}} prompting and grading) on \texttt{dapo-math-17k}~\citep{yu2025dapo}. We evaluate with AIME~2024/2025, AMC~2023, and (for Pair~1) MATH500~\citep{hendrycks2021math,lightman2023verify}, reporting macro accuracy, 32k-token truncation counts (\emph{trunc.}), gap recovery, and off-policy drift (\texttt{sc\_drift\_share}; exact formulas, hyperparameters, and node specs in Appendix~\ref{app:v2-protocol}). All timing and speedup measurements are reported on $8\times$H200 GPUs; full cluster specs and per-run assignments appear in Appendix~\ref{app:v2-nodes}.
+\begin{itemize}
+  \item \textbf{Pair~1 (non-thinking math):} \texttt{Qwen3-4B-RL-Math}$\to$\texttt{Qwen3-1.7B}~\citep{yang2025qwen3} (init $34.95\%$, teacher $80.57\%$).
+  \item \textbf{Pair~2 (thinking math):} \texttt{JustRL-1.5B}~\citep{he2025justrl}$\to$\texttt{R1-Distill-Qwen-1.5B}~\citep{deepseek2025r1} (init $42.38\%$, teacher $60.69\%$).
+  \item \textbf{Pillar~3 (64k multi-turn agents):} \texttt{Qwen3.6-27B}$\to$\texttt{Qwen3.5-9B} on \texttt{tmax-4k}~\citep{ivison2026tmax}, evaluated on Terminal-Bench~2.1 (89 tasks $\times 8$; valid-only teacher $44.22\%$, prior base $20.14\%$).
+\end{itemize}
+Our PPO baseline~\citep{schulman2017ppo} clips ratios to $[0.8, 1.28]$ on $A_0$. Earlier \texttt{Qwen3-8B/14B}$\to$\texttt{1.7B} sweeps are summarized in Appendix~\ref{app:roadmap} (Tables~\ref{tab:reconciliation}, \ref{tab:alpha_sweep}, and~\ref{tab:unit125}).
+
+\section{Main Results}
+\label{sec:phenomenology}
+
+\begin{takeaways}
+\begin{itemize}
+  \item \textbf{RL teachers lift math recovery to 67\%--89\%} (64k agents reach $20\%$--$24\%$).
+  \item \textbf{Stale baselines fail through delayed drops and truncation,} which live ($\alpha\ge1$) baselines prevent on math and at $U=16$ on 64k agents.
+\end{itemize}
+\end{takeaways}
+
+\subsection{Pair 1: Non-Thinking Math}
+\label{sec:p1}
+Table~\ref{tab:p1_summary} condenses all 36 full-epoch $\mathrm{LR}=10^{-6}$ Pair~1 runs (full per-run table and seed counts in Appendix~\ref{app:v2-tables}, Table~\ref{tab:p1_main}). Three patterns stand out: (1) at $U=16$, every $\alpha<1$ run degrades or inflates truncations, with $\alpha=0.25$ illustrating a sharp \emph{mid-checkpoint trap} (highest at step 186, then falling $-6.94$ pp by step 279), while shrinking $U$ from $16$ to $4$ at $\alpha=0$ rescues the mid-epoch crash ($+7.50$ pp at step 186; $68.8\%$ final, matching the 64k-agent $U$-threshold) yet still leaves $82$ truncations ($5.1\times$ $\alpha=1$); (2) at $\alpha\ge1$, retained-KV async matches synchronous training ($\alpha=1$: $66.7\%$; $\alpha=1.25$: $66.5\%$) at both $U=16$ and $U=4$ while keeping truncations low ($14$--$29$ vs.\ $67$--$283$ below $\alpha=1$), extending smoothly through $\alpha=2.0$ ($67.4\%$); and (3) $\alpha=1.25$ trims drift and truncations over $\alpha=1$, posting a small gain ($+0.37$ pp, within seed variance; Table~\ref{tab:v2_seed_stats}). Stripping the outer importance weight ($w=1$) amplifies median drift by three orders of magnitude ($1{,}644\times$ vs.\ matched $\alpha=1.25$ on $s1234$; $1{,}120\times$ vs.\ $\alpha=2.0$ on $s1235$) and raises final-step training truncation to $\sim84\%$, while final accuracy is statistically indistinguishable ($-0.43$ pp, $p=0.812$; eval caps $15/19$).
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{\textbf{Pair~1 summary (36 runs, $\mathrm{LR}=10^{-6}$): $\alpha<1$ collapses or truncates; $\alpha\ge1$ matches sync.} Full per-run splits, benchmark breakdowns, and seed counts appear in Table~\ref{tab:p1_main} (Appendix~\ref{app:v2-tables}). Parentheses give mean 32k eval truncations out of $3{,}600$ trials.}
+\label{tab:p1_summary}
+\begin{tabular}{@{}lccll@{}}
+\toprule
+Method / Baseline & @186 (trunc.) & @279 (trunc.) & Rec.\ (\%) & Key takeaway \\
+\midrule
+Sync, $\alpha=1.0$ ($U=1$) & 66.8\% (17) & 66.7\% (15) & 69.5 & Synchronous anchor \\
+Sync, $\alpha=1.25$ ($U=1$) & 66.3\% (16) & 66.5\% (16) & 69.2 & $-0.16$ pp vs.\ sync $\alpha=1$ \\
+\midrule
+Async $\alpha=0$, Retain & \textbf{60.0\%} (26) & \textbf{63.3\%} (\textbf{141}) & 62.1 & Oscillates; severe trunc. \\
+Async $\alpha=0$, $U=4$ & 65.3\% (13) & \textbf{68.8\%} (\textbf{82}) & 74.1 & Small $U$ averts crash; $5\times$ trunc. \\
+Async $\alpha=0$, Rebuild KV & \textbf{61.0\%} (55) & 67.8\% (\textbf{283}) & 72.1 & Still crashes; $20\times$ matched ($9.8\times$ mean) \\
+Async $\alpha=0$, Centered & 65.4\% (\textbf{120}) & \textbf{60.8\%} (8) & 56.6 & Worst final accuracy \\
+Async $\alpha=0.25$ & \textbf{69.0\%} (\textbf{118}) & \textbf{62.0\%} (9) & 59.4 & Mid-checkpoint trap \\
+Async $\alpha=0.50 / 0.75$ & 66.1 / 67.5\% & 67.5 / 68.1\% (\textbf{67/75}) & 71--73 & Hidden truncation bloat \\
+\midrule
+Async $\alpha=1.0$ ($U=16$) & 67.4\% (29) & 66.7\% (29) & 69.5 & Matches sync ($2.19\times$) \\
+Async $\alpha=1.0$ ($U=4$) & 67.1\% (20) & 66.8\% (16) & 69.8 & Matches sync ($2.25\times$) \\
+Async $\alpha=1.25$ ($U=16$) & 66.6\% (26) & \textbf{67.0\%} (18) & 70.3 & Lowest caps ($+0.37$ pp) \\
+Async $\alpha=1.50$ ($U=16$) & 66.4\% (20) & 66.6\% (18) & 69.4 & Smooth tail above $1.25$ \\
+Async $\alpha=2.00$ ($U=16$) & 67.0\% (21) & \textbf{67.4\%} (17) & 71.1 & Stable plateau to $2.0$ \\
+Async $\alpha=1.0$, Rebuild / Cen. & 66.8 / 66.2\% & 66.8 / 66.8\% (16/18) & 69.9 & Parity with $\alpha=1.0$ \\
+Async PPO clip & 66.9\% (19) & 66.6\% (14) & 69.3 & Competitive on Pair~1 \\
+Async $\alpha=1.25$, $w=1$ (no TIS) & 66.8\% (37) & 66.7\% (17) & 69.6 & $-0.43$ pp; $1{,}644\times$ drift ($s1234$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Pair 2: Thinking Math}
+\label{sec:p2}
+Table~\ref{tab:p2_summary} condenses all 29 full-epoch $\mathrm{LR}=10^{-6}$ Pair~2 runs (full table in Table~\ref{tab:p2_main}, Appendix~\ref{app:v2-tables}). Pair~2 confirms two core findings and adds two important nuances:
+\begin{itemize}
+  \item \textbf{Same failure at $\alpha=0$, sharp step at $\alpha=0.25$, plateau at $\alpha\ge0.5$.} Stale $\alpha=0$ trails $\alpha=1.25$ by $-2.42$ pp ($p=0.058$) and $\alpha=1.0$ by $-1.20$ pp, with KV rebuild ($55.4\%$, $76.5$ mean caps; up to $104$) and centering ($53.7\%$, worst run overall) both failing to stabilize it. Notably, one $\alpha=0$ run posts only $9$ eval truncations yet still finishes lowest on its node ($55.9\%$), after training KL rises $2.6$--$2.7\times$ above matched controls and triggers a late reward collapse (Appendix~\ref{app:v2-diag}). Completing the 8-point $\alpha$ grid shows a sharp jump from $\alpha=0$ ($56.0\%$, $58$ caps on \texttt{GB2} $s1234$) to $\alpha=0.25$ ($57.2\%$, $6$ caps, $\sim16\%$ shorter), followed by a flat plateau across $\alpha\in[0.5,2.0]$ ($57.4\%$--$58.5\%$).
+  \item \textbf{Modest $\alpha=1.25$ gain over $\alpha=1$, parity with sync, TIS loss, and PPO shortening.} $\alpha=1.25$ beats $\alpha=1.0$ consistently ($+1.22$ pp; pooled with Pair~1: $+0.80$ pp, $p=0.056$, Table~\ref{tab:v2_seed_stats}), though synchronous $\alpha=1$ ($58.3\%$) still matches it. Matched $2\times2$ tests show $\alpha=1.25$ slightly hurts sync ($-0.21$/$-0.11$/$-1.11$ pp) while helping async over sync $\alpha=1.25$ (DiD $+0.05$/$+0.67$/$+3.00$ pp; mean $+1.24$ pp, middle pair cross-node). Removing TIS ($w=1$) at $\alpha=1.25$ drops $-1.08$ pp and spikes drift ($\text{med}=0.489$, $\max=3.88$), while PPO clipping shortens \texttt{<think>} outputs by $10.5\%$--$22.4\%$ and trails $\alpha=1.25$ by $-1.55$ pp ($p=0.081$).
+\end{itemize}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\caption{\textbf{Pair~2 summary (29 runs, $\mathrm{LR}=10^{-6}$): $\alpha=0$ fails; $\alpha=0.25$ steps up; $\alpha\ge0.5$ plateaus.} Full per-run splits and seed counts appear in Table~\ref{tab:p2_main} (Appendix~\ref{app:v2-tables}). Parentheses give mean 32k eval truncations out of $1{,}600$ trials.}
+\label{tab:p2_summary}
+\begin{tabular}{@{}lcll@{}}
+\toprule
+Method / Baseline & @279 (trunc.) & Rec.\ (\%) & Key takeaway \\
+\midrule
+Sync, $\alpha=1.0$ ($U=1$) & \textbf{58.3\%} (10) & 86.8 & Highest mean; sync anchor \\
+Sync, $\alpha=1.25$ ($U=1$) & 57.3\% (10) & 81.7 & $-1.11$ pp vs.\ sync $\alpha=1$ \\
+\midrule
+Async $\alpha=0$, Retain & \textbf{55.6\%} (\textbf{43}) & 72.5 & $-1.2$ pp vs.\ $\alpha=1$; $3\times$ trunc. \\
+Async $\alpha=0$, Rebuild & \textbf{55.4\%} (\textbf{77}) & 71.2 & No fix; up to $104$ caps \\
+Async $\alpha=0$, Centered & \textbf{53.7\%} (\textbf{78}) & 61.7 & Worst final accuracy \\
+Async $\alpha=0.25$ & 57.2\% (6) & 81.0 & Sharp step; $\sim16\%$ shorter \\
+Async $\alpha=.5/.75/1.5/2$ & 57.8/58.2/57.4/\textbf{58.5\%} (9--18) & 82--88 & Plateau by $\alpha=0.50$ \\
+\midrule
+Async $\alpha=1.0$ ($U=16$) & 56.9\% (14) & 79.0 & Baseline async \\
+Async $\alpha=1.25$ ($U=16$) & \textbf{58.1\%} (13) & 85.7 & Consistently beats $\alpha=1$ \\
+Async $\alpha=1.25$, $w=1$ & 57.6\% (10) & 83.1 & $-1.08$ pp; drift med.\ $0.49$ \\
+Async $\alpha=1$, Reb.\ / Cen. & 56.6 / 57.8\% (11/13) & 77.8 / 84.4 & No KV gain; cen.\ matches $1.25$ \\
+Async PPO clip & 56.5\% (6) & 77.3 & Shortens \texttt{<think>} chains \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Pillar 3: 64k Multi-Turn Agents (Terminal-Bench 2.1)}
+\label{sec:tmax4k}
+Table~\ref{tab:tmax4k_summary} summarizes the 64k-context agent suite (valid-only primary metric; full missing-data bounds, task CIs, and archive provenance in Table~\ref{tab:tmax4k} and Appendix~\ref{app:v2-tb21}). Live $\alpha=1$ matches synchronous distillation at both $U=4$ and $U=16$ while running over $6\times$ faster. Notably, the update interval governs whether stale $\alpha=0$ fails visibly: at $U=4$, uncentered $\alpha=0$ remains healthy ($27.3\%$), but at $U=16$ it collapses to \textbf{$5.5\%$} ($-19.5$ pp vs.\ $\alpha=1$, mismatch $472\times$). Score centering dampens that $U=16$ collapse to $21.9\%$, yet still trails uncentered $\alpha=1$, lengthens trajectories by $+17.7\%$, and slows steps by $+28.4\%$. (Pillar~3 tests $\alpha\in\{0,1\}$; $\alpha=1.25$ is left for future work.)
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{\textbf{64k agent summary (TB2.1, $8\times$H200): $U=16$ exposes uncentered $\alpha=0$ collapse.} Teacher $44.2\%$, prior base $20.1\%$. Full audited metrics, per-seed scores, and Manski bounds appear in Table~\ref{tab:tmax4k} (Appendix~\ref{app:v2-tables}).}
+\label{tab:tmax4k_summary}
+\begin{tabular}{@{}lccll@{}}
+\toprule
+Arm & Valid (\%) & Step (s) & Speedup & Key takeaway \\
+\midrule
+Sync, $\alpha=1$ ($U=1$) & \textbf{25.9} & 573.9 & $1.00\times$ & $93.9\%$ barrier wait \\
+Async $\alpha=1$, $U=4$ & \textbf{25.7} & \textbf{91.0} & \textbf{6.31$\times$} & Matches sync \\
+Async $\alpha=0$, $U=4$ (unc.) & 27.3 & --- & --- & Small $U$ masks failure \\
+Async $\alpha=1$, $U=16$ (unc.) & 25.0 & \textbf{94.7} & \textbf{6.06$\times$} & Healthy at large $U$ \\
+Async $\alpha=0$, $U=16$ (unc.) & \textbf{5.5} & --- & --- & Collapses ($-19.5$ pp, $472\times$ gap) \\
+Async $\alpha=0$, $U=16$ (cen.) & 21.9 & 121.6 & $4.72\times$ & Dampens collapse; $+28.4\%$ slower \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Mechanism: Why the Advantage Baseline Governs Stability}
+\label{sec:mechanism}
+
+\subsection{KL Repulsion, Proximal Anchoring, and Learning-Rate Shift}
+\label{sec:kl-mech}
+Equation~\eqref{eq:kl-decomp} predicts that off-policy drift should fall sharply once $\alpha$ crosses $1$. Figure~\ref{fig:alpha_phase} confirms this on Pair~1: median drift drops \textbf{$569\times$} across $\alpha\in[0,2]$, and the centering correction norm decays monotonically by $655\times$ (full 13-row table in Table~\ref{tab:p1_drift}, Appendix~\ref{app:v2-tables}). On Pair~2, truncations already stabilize by $\alpha=0.25$--$0.50$, and final accuracy plateaus across $\alpha\in[0.5,2.0]$.
+
+Raising the learning rate inside the exact same pipeline shifts stability further above unity (Table~\ref{tab:lr_summary}; full 10-column diagnostics in Table~\ref{tab:lr3e6}). At $\mathrm{LR}=10^{-5}$, $\alpha=1.0$ surges in drift and crashes mid-epoch (@186: $57.3\%$, $85$ trunc.), whereas $\alpha=2.0$ cuts drift $18.8\times$, averts the mid-epoch crash ($+7.3$ pp, $6.1\times$ fewer trunc.), and ties at @279 with $4.9\times$ fewer truncations. One anomaly merits flagging: at $\mathrm{LR}=3\times10^{-6}$, $\alpha=2.0$ achieves $17.0\times$ lower median drift yet dips transiently at @186 ($59.8\%$, $130$ trunc.) before recovering, showing that low median drift alone does not rule out brief spikes.
+
+\input{fig/alpha_phase}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5.5pt}
+\caption{\textbf{Higher learning rates push stability toward $\alpha=2.0$ (Pair~1 controls).} Full drift, correction, and KL diagnostics appear in Table~\ref{tab:lr3e6} (Appendix~\ref{app:v2-tables}).}
+\label{tab:lr_summary}
+\begin{tabular}{@{}lrccc@{}}
+\toprule
+$\mathrm{LR}$ & $\alpha$ & @186 (trunc.) & @279 (trunc.) & Med.\ drift \\
+\midrule
+$3\times10^{-6}$ & 1.00 & 66.3\% (23) & 66.3\% (22) & 0.142 \\
+$3\times10^{-6}$ & 1.25 & \textbf{66.6\%} (14) & 65.7\% (17) & 0.016 \\
+$3\times10^{-6}$ & 2.00 & 59.8\% (\textbf{130}) & \textbf{67.4\%} (42) & \textbf{0.008} \\
+\midrule
+$10^{-5}$ & 1.00 & \textbf{57.3\%} (\textbf{85}) & 65.0\% (\textbf{73}) & 2.712 \\
+$10^{-5}$ & 2.00 & \textbf{64.5\%} (\textbf{14}) & \textbf{65.1\%} (\textbf{15}) & \textbf{0.144} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Why KV Reconstruction Fails to Cure Stale Advantages}
+\label{sec:cache-policy}
+Decoupling KV policy in both regimes confirms that rollout attention state is secondary. At $\alpha=1$, rebuilding KV caches yields no reliable accuracy gain over retaining them ($+0.15$ pp on Pair~1, $-0.56$ pp on Pair~2; Table~\ref{tab:v2_seed_stats}). At $\alpha=0$, rebuilding KV leaves off-policy drift virtually unchanged on both pairs, still allows Pair~1's mid-epoch crash, inflates final Pair~1 truncations to $283$ ($20\times$ matched H200 $\alpha=1$; $9.8\times$ mean), and fails on Pair~2 ($55.4\%$ vs.\ $55.5\%$ matched \texttt{in\_place}, averaging $76.5$ truncations---up to $104$---with $+44\%$--$91\%$ length bloat over $\alpha=1.25$). This aligns with our legacy $\mathrm{LR}=10^{-5}$ archive, where divergence arose \emph{before} the first weight broadcast (Table~\ref{tab:alpha_sweep}; reconciled in Appendix~\ref{app:roadmap} \textbf{M1}).
+
+\subsection{Secondary Design Choices: Centering, Importance Weighting, and PPO}
+\label{sec:corrections}
+Three remaining ablations reinforce our simple default recipe:
+\begin{itemize}
+  \item \textbf{Score centering.} At $\alpha=0$, centering exhibits a sharp sign flip: it dampens extreme $U=16$ collapse on 64k agents (Table~\ref{tab:tmax4k_summary}) and legacy $\mathrm{LR}=10^{-5}$ sweeps (\textbf{M2}), yet degrades both $\mathrm{LR}=10^{-6}$ math pairs to their worst final scores. At $\alpha=1$, centering is roughly neutral on math and costs $-1.48$ pp on 64k agents, so we leave it off by default (boundary-recovery analysis in Appendix~\ref{app:centering}).
+  \item \textbf{Truncated importance sampling ($w=\min(p/q,2)$).} Exact ratios carry weight variance $\chi^2(p\parallel q)$, whereas TIS caps $\operatorname{Var}_q(w)\le 1$ with omitted mass $D=\sum_v(p(v)-2q(v))_+\le 2\KL(q\parallel p)$ (Appendix~\ref{sec:theory_is}). Removing the outer weight ($w=1$) amplifies median drift by three orders of magnitude ($1{,}644\times$ vs.\ matched $\alpha=1.25$ on P1 $s1234$; $1{,}120\times$ vs.\ $\alpha=2.0$ on P1 $s1235$; $\text{med}=0.489$, $\max=3.88$ on P2) and drives $84\%$ late training truncation, though final accuracy shifts are within noise (P1 $-0.43$ pp, $p=0.812$; P2 $-1.08$ pp; Table~\ref{tab:unit125}, \textbf{M3}). The residual (Eq.~\eqref{eq:v2-residual}) explains the diagnostic spike directly: whenever $p_v\le 2q_v$ on $H$ and $\rho\ge 1/2$, TIS yields $r_v=0$ identically (even off-policy, barring tail-floor $\epsilon$ crossings), whereas $w=1$ gives $r_v=q_v-\rho p_v$, vanishing only when $q_v=\rho p_v$ on $H$. Because uncentered runs zero out \texttt{sc\_correction}, the training-loss analogue is full-vocab $\mu_q=q-p$ (nonzero off-policy for $w=1$; bias $+\bar A(q-p)$ via Eq.~\eqref{eq:drift}) versus $\mu_q=0$ for TIS whenever $p\le 2q$ everywhere.
+  \item \textbf{PPO clipping.} Unfused PPO clipping runs faster and ties on non-thinking math, but shortens \texttt{<think>} chains and averages $-1.55$ pp vs.\ $\alpha=1.25$ on thinking math ($p=0.081$).
+\end{itemize}
+
+\section{Recipe and System Speedups}
+\label{sec:recipe}
+
+\begin{recipebox}[AccentTeal]{Default Minimal LiveOPD Recipe (Single-Pass, 1 Teacher Score/Token)}
+{\footnotesize
+\begin{equation*}
+  \mathcal{L}(\theta) = -\frac{1}{|I(\mathcal{B})|}\sum_{i\in I(\mathcal{B})}\sg\!\left[\underbrace{\min\!\left(\frac{p_i}{q_i},\, 2\right)}_{\text{TIS weight}} \cdot \underbrace{\bigl(\log t_i - \alpha\log p_i - (1-\alpha)\log q_i\bigr)}_{A_\alpha}\right]\log p_\theta(y_i\mid x_i).
+\end{equation*}
+\par\noindent\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}ll@{\hspace{1.8em}}ll@{}}
+\textbf{Advantage baseline} & $\alpha=1.25$ (math, $\mathrm{LR}=10^{-6}$); $\alpha=1.0$ (64k agents) & \textbf{Rollout KV cache} & Retain (\texttt{in\_place}); no rebuild \\
+\textbf{Importance weight} & TIS, $w=\min(p/q,2)$ (no PPO clip, not $w=1$) & \textbf{Score centering} & Off \\
+\textbf{Teacher feedback} & 1 scalar $\log t(y)$ per sampled token & \textbf{Sync gap \& pass} & $U=4$--$16$, fused 1-pass, const.\ $\mathrm{LR}=10^{-6}$ \\
+\end{tabular}}}
+\end{recipebox}
+
+Table~\ref{tab:h200_perf} reports $8\times$H200 speedups (full breakdown including centering, rebuild, and PPO timings appears in Table~\ref{tab:h200_full}, Appendix~\ref{app:v2-tables}). On 7k math, asynchronous execution slashes barrier waits by $3.5\times$ for $2.12\times$--$2.25\times$ end-to-end speedup; on 64k agents, heavier multi-turn straggler waits ($93.9\%$) unlock $6.06\times$--$6.31\times$ speedup. In both cases, training throughput stays nearly constant, and shrinking $U$ from $16$ to $4$ preserves full speed while cutting drift.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5.5pt}
+\caption{\textbf{Retained-KV async speeds up 7k math by $2.1\times$--$2.3\times$ and 64k agents by $6.1\times$--$6.3\times$.} Measured on $8\times$H200 GPUs (math and agent rows are separate suites). Complete rows in Table~\ref{tab:h200_full}.}
+\label{tab:h200_perf}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Suite & Arm & Step (s) & Wait share & Train (s) & Speedup \\
+\midrule
+Math 7k & Sync, $\alpha=1$ ($U=1$) & 112.9 & 76.5\% & 26.5 & $1.00\times$ \\
+Math 7k & Async, $\alpha=1$ ($U=16$) & \textbf{51.5} & 47.7\% & 26.9 & \textbf{2.19$\times$} \\
+Math 7k & Async, $\alpha=1$ ($U=4$) & \textbf{50.2} & 47.4\% & 26.4 & \textbf{2.25$\times$} \\
+Math 7k & Async, $\alpha=1.25$ ($U=16$) & 53.2 & 49.6\% & 26.8 & $2.12\times$ \\
+\midrule
+Agents 64k & Sync, $\alpha=1$ ($U=1$) & 573.9 & 93.9\% & 28.2 & $1.00\times$ \\
+Agents 64k & Async, $\alpha=1$ ($U=4$) & \textbf{91.0} & 62.2\% & 27.6 & \textbf{6.31$\times$} \\
+Agents 64k & Async, $\alpha=1$ ($U=16$) & \textbf{94.7} & 63.7\% & 27.5 & \textbf{6.06$\times$} \\
+Agents 64k & Async, $\alpha=0$ (centered) & 121.6 & 75.2\% & 30.1 & $4.72\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Limitations}
+\label{sec:discussion}
+Teacher knowledge novelty sets the recovery ceiling~\citep{li2026rethinking} ($67\%$--$89\%$ on RL-teacher math vs.\ $\sim21\%$ same-pipeline legacy; $20\%$--$24\%$ on 64k agents), while advantage freshness governs stability. Four limitations scope these claims:
+\begin{itemize}
+  \item \textbf{Sample size and missing cells.} Several controls remain single-seed (including higher-LR runs, Pair~2 \texttt{sync\_a125}, and Pair~2 $w=1$); 64k agent $\alpha=1.25$ is not yet run. (Full cluster configuration and step-0 backend drift diagnostics appear in Appendix~\ref{app:v2-nodes}.)
+  \item \textbf{Theory-to-practice gaps.} Equation~\eqref{eq:kl-decomp} assumes exact ratios, full-vocabulary sums, and i.i.d.\ draws; TIS capping, top-$128$ tail centering, and async completion queues relax those assumptions, and the centering sign flip does not yet have a closed-form explanation.
+  \item \textbf{Agent harness gaps.} TB2.1 runs record $1$--$8$ missing task rewards, the prior base score lacks an archived per-task file, uncentered $U=4/16$ sampler rows come from pre-manifest archives, and task intervals omit training-seed variance.
+  \item \textbf{Legacy archive differences.} Earlier $\mathrm{LR}=10^{-5}$ sweeps use a different teacher, format, and length cap, making cross-study comparisons directional only (Table~\ref{tab:reconciliation}).
+\end{itemize}
+
+\input{sec/related_work}
+
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+In single-pass, one-token reverse-KL asynchronous OPD, the advantage baseline, not the rollout KV cache, determines stability. Keeping the student probability live inside the advantage ($\alpha\ge1$) eliminates KL repulsion from the sampling policy, prevents delayed oscillation and truncation bloat, and unlocks retained-KV asynchronous speedups across math and 64k multi-turn agents.
+
+\paragraph{Future work.}
+A natural next step is extending LiveOPD to multi-teacher on-policy distillation (MOPD)~\citep{xu2026deltamopd}, where specialized domain teachers supervise one shared student asynchronously. Because each prefix still stores a single teacher scalar per sampled token, keeping the advantage live extends directly while opening new questions around heterogeneous staleness and balancing fast and slow teacher queues.
+
+{\small\setlength{\bibsep}{1.5pt}
+\bibliographystyle{icml2026}
+\bibliography{main}
+}
+
+\clearpage
+\appendix
+\input{sec/app_roadmap}
+\clearpage
+\input{sec/app_v2_protocol}
+\clearpage
+\input{sec/app_proofs}
+\clearpage
+\input{sec/app_centering}
+
+\end{document}

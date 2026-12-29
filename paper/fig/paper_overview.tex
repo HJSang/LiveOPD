@@ -1,0 +1,82 @@
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm, font=\sffamily\scriptsize,
+  every node/.style={align=center, inner sep=1.5pt},
+  box/.style={draw=#1!85!black, fill=#1!10, line width=0.65pt, rounded corners=3pt},
+  pill/.style={draw=#1!85!black, fill=#1!16, line width=0.55pt, rounded corners=2.5pt},
+  flow/.style={-{Stealth[length=4.5pt]}, line width=0.75pt, draw=bpGray!85!black}
+]
+  % Subtle background panel
+  \draw[bpGray!28, fill=bpLight!28, rounded corners=6pt, line width=0.5pt] (-0.15,-0.15) rectangle (17.05,3.58);
+
+  % Section titles
+  \node[font=\sffamily\bfseries\scriptsize, color=bpGray!90!black, anchor=west] at (0.15,3.30) {A.\ Asynchronous rollout timeline (every $U$ updates)};
+  \node[font=\sffamily\bfseries\scriptsize, color=bpGray!90!black, anchor=west] at (9.02,3.30) {B.\ Single-pass LiveOPD update (1 teacher scalar)};
+  \draw[bpGray!30, densely dotted, line width=0.6pt] (8.78,0.05) -- (8.78,3.44);
+
+  % ---- Part A: Async Timeline ----
+  \node[anchor=east, font=\sffamily\bfseries\tiny, color=bpGray!90!black] at (1.42,2.40) {Fast\\episodes};
+  \node[anchor=east, font=\sffamily\bfseries\tiny, color=bpGray!90!black] at (1.42,1.02) {Long\\episode};
+
+  % Before broadcast
+  \draw[box=bpData] (1.56,1.94) rectangle (3.24,2.86) node[midway] {Rollout\\batch $B$};
+  \draw[box=bpGray] (3.34,1.94) rectangle (4.50,2.86) node[midway] {Teacher\\$\log t(y)$};
+  \draw[box=bpData] (1.56,0.56) rectangle (4.50,1.48) node[midway] {Sample token $y$\\[-1pt]{\tiny record scalar $\log q(y)$}};
+
+  % Broadcast line
+  \draw[bpOurs, densely dashed, line width=1.0pt] (4.76,0.22) -- (4.76,3.06);
+  \node[font=\sffamily\bfseries\tiny, text=bpOurs, fill=bpLight!28, inner sep=1pt] at (4.76,0.12) {Weight broadcast ($\theta\to\theta'$)};
+
+  % After broadcast
+  \draw[box=bpData] (5.02,1.94) rectangle (6.92,2.86) node[midway] {Next $B{-}1$\\finished};
+  \draw[box=bpData] (5.02,0.56) rectangle (6.92,1.48) node[midway] {Resume KV:\\[-1pt]{\tiny \texttt{in\_place} or \texttt{retract}}};
+  \node[box=bpGray, minimum width=1.22cm, minimum height=0.92cm] (ttop) at (7.64,2.40) {Teacher\\$\log t(y)$};
+  \node[box=bpGray, minimum width=1.22cm, minimum height=0.92cm] (tbot) at (7.64,1.02) {Teacher\\1 scalar};
+
+  % Time axis
+  \draw[flow, bpGray!60] (1.56,2.99) -- (3.94,2.99) node[right, font=\sffamily\tiny] {time};
+
+  % ---- Part B: Single-pass Learner (named nodes, zero text crossing) ----
+  \node[box=bpOurs, line width=0.8pt, minimum width=3.65cm, minimum height=1.32cm,
+        text width=3.45cm, inner sep=4pt] (pass) at (10.95,2.24)
+    {{\bfseries\scriptsize\color{bpOurs}One Forward/Backward}\\[3pt]
+     {\tiny\color{RuleGray}Input: $(x, y, \log q(y), \log t(y))$\\
+      Compute live $\log p_\theta(y)$ once\\
+      $w=\min(p/q,2)$ (detached)}};
+
+  \node[pill=bpOurs, minimum width=3.65cm, minimum height=0.84cm,
+        text width=3.45cm, inner sep=3.5pt] (adv) at (10.95,0.60)
+    {{\tiny\textbf{Detached advantage}\\
+      $A_\alpha = a - (\alpha{-}1)d$\\
+      $a=\log(t/p),\;\; d=\log(p/q)$}};
+
+  % Edge-to-edge arrows from Part A into (pass)
+  \draw[flow] (ttop.east) -- (pass.west |- ttop.east);
+  \draw[flow] (tbot.east) -- ++(0.30,0) |- ([yshift=-0.26cm]pass.west);
+
+  % Edge-to-edge vertical arrow between (pass) and (adv)
+  \draw[flow] (pass.south) -- (adv.north);
+
+  % Sign-flip column on far right
+  \node[pill=bpPrior, minimum width=3.40cm, minimum height=0.66cm,
+        text width=3.15cm, inner sep=3pt, font=\sffamily\tiny] (r1) at (15.10,2.44)
+    {\textbf{$\alpha < 1$ (stale)}\\$+(1{-}\alpha)\nabla\KL(p\parallel q)$ repulsion};
+  \node[pill=bpOurs, minimum width=3.40cm, minimum height=0.66cm,
+        text width=3.15cm, inner sep=3pt, font=\sffamily\tiny] (r2) at (15.10,1.52)
+    {\textbf{$\alpha = 1$ (live)}\\exact cancellation};
+  \node[pill=bpData, minimum width=3.40cm, minimum height=0.66cm,
+        text width=3.15cm, inner sep=3pt, font=\sffamily\tiny] (r3) at (15.10,0.60)
+    {\textbf{$\alpha > 1$ (proximal)}\\anchor to $q$ (default $\alpha=1.25$)};
+
+  % Clean orthogonal branching rail from (adv.east) to (r1/r2/r3.west)
+  \coordinate (rail) at (13.08,0.60);
+  \draw[line width=0.75pt, draw=bpGray!85!black] (adv.east) -- (rail);
+  \draw[flow] (rail) |- (r1.west);
+  \draw[flow] (rail) |- (r2.west);
+  \draw[flow] (rail) |- (r3.west);
+\end{tikzpicture}}
+\caption{\textbf{LiveOPD single-pass asynchronous pipeline.} \textbf{(A)} Long rollouts retain their recorded draw-time scalar $\log q(y)$ across weight broadcasts under either \texttt{in\_place} or \texttt{retract} KV policy. \textbf{(B)} Given strictly one frozen teacher scalar $\log t(y)$ per sampled token, one training pass computes live $\log p_\theta(y)$ and detached $w\,A_\alpha$, exposing the sign flip at $\alpha=1$ (Eq.~\ref{eq:kl-decomp}).}
+\label{fig:overview}
+\end{figure}

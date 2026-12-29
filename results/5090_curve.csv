@@ -1,0 +1,13 @@
+run,label,sync,lr,alpha,mode,centered,arm,seed,updates,aime24_c,aime24_n,aime24_pct,aime24_cap,aime24_len,aime25_c,aime25_n,aime25_pct,aime25_cap,aime25_len,amc23_c,amc23_n,amc23_pct,amc23_cap,amc23_len,math500_c,math500_n,math500_pct,math500_cap,math500_len,eval_elapsed_s,train_elapsed_s
+baseline-init-student,init-student,True,0,,sync,False,baseline,0,0,139,480,28.958,47,16131.1,121,480,25.208,39,15250.5,467,640,72.969,27,9018.9,,,,,,2826.4,0.0
+baseline-teacher,teacher,True,0,,sync,False,baseline,0,0,251,480,52.292,12,9918.8,188,480,39.167,11,10180.1,580,640,90.625,5,6315.1,,,,,,2371.9,0.0
+rethink-j15-async_a1-s1234,async_a1,False,1e-06,1,in_place,False,sc_uncentered,1234,186,228,480,47.500,13,10730.4,173,480,36.042,5,10336.6,548,640,85.625,6,7162.4,,,,,,772.0,35883.9
+rethink-j15-async_a1-s1234,async_a1,False,1e-06,1,in_place,False,sc_uncentered,1234,279,237,480,49.375,8,10544.1,177,480,36.875,5,10401.5,553,640,86.406,3,6759.1,,,,,,720.7,35883.9
+rethink-j15-async_R-s1234,async_R,False,1e-06,1,retract,False,sc_uncentered,1234,279,234,480,48.750,4,10144.7,174,480,36.250,5,10265.2,560,640,87.500,2,6956.6,,,,,,705.7,35854.1
+rethink-j15-async_C-s1234,async_C,False,1e-06,,in_place,True,sc_opd,1234,279,236,480,49.167,9,10422.3,162,480,33.750,5,10248.0,559,640,87.344,2,6541.0,,,,,,706.6,35919.9
+rethink-j15-async_ppo-s1234,async_ppo,False,1e-06,,in_place,False,ppo_clip,1234,279,235,480,48.958,2,9266.1,162,480,33.750,1,9112.3,563,640,87.969,1,5730.9,,,,,,630.3,33429.9
+rethink-j15-async_a125-s1236,async_a125,False,1e-06,1.25,in_place,False,sc_uncentered,1236,279,238,480,49.583,5,10181.1,171,480,35.625,4,10187.3,564,640,88.125,2,6644.9,,,,,,695.3,35813.9
+rethink-j15-async_a1-s1236,async_a1,False,1e-06,1,in_place,False,sc_uncentered,1236,279,226,480,47.083,7,10479.1,171,480,35.625,1,10119.6,550,640,85.938,5,6953.7,,,,,,711.9,35875.9
+rethink-j15-async_C-s1236,async_C,False,1e-06,,in_place,True,sc_opd,1236,279,240,480,50.000,5,10121.6,176,480,36.667,2,10142.2,561,640,87.656,4,6830.0,,,,,,695.8,35913.9
+rethink-j15-async_ppo-s1236,async_ppo,False,1e-06,,in_place,False,ppo_clip,1236,279,221,480,46.042,7,9378.0,172,480,35.833,1,8924.9,560,640,87.500,3,5748.9,,,,,,643.3,33459.8
+rethink-j15-async_a0-s1236,async_a0,False,1e-06,0,in_place,False,sc_uncentered,1236,279,223,480,46.458,6,9792.2,164,480,34.167,2,9156.1,558,640,87.188,1,6168.1,,,,,,654.7,35816.0

@@ -1,0 +1,94 @@
+\section{Score Centering and Recovery at Response Boundaries}
+\label{app:centering}
+\label{sec:sc_why}
+
+Preserving agreement with the teacher leaves open how strongly the student recovers after overshooting it.
+Score centering provides a test of this distinction.
+In a separate single-turn math experiment, even the trainer baseline sometimes failed to recover the probability of ending an answer. Table~\ref{tab:reconciliation} (Appendix~\ref{app:roadmap}) reconciles score-centering outcomes across the legacy $\mathrm{LR}=10^{-5}$ experiments below, the $\mathrm{LR}=10^{-6}$ math pairs, and TB2.1 $U=16$.
+
+\subsection{What the correction removes}
+\label{sec:sc_analysis}
+
+Write $A=A_\alpha$, $G(v)=w(v)g(v)$, $\mu_q=\E_q[G]$ and $\bar A=\E_q[A]$.
+Score centering~\citep{score_centering_2026,bai2026rsc,han2026baselines,liu2026driftdistance} subtracts $\mu_q$ from $G(y)$ before multiplying by $A(y)$.
+A full-vocabulary surrogate with detached coefficients is
+\begin{equation}
+\label{eq:sc_loss}
+ \ell_{\mathrm{SC}}(y)=-\sg[A(y)]\left(\sg[w(y)]\log p(y)
+ -\sum_v\sg[q(v)w(v)]\log p(v)\right).
+\end{equation}
+Writing $\Delta$ for the direction in Eq.~\eqref{eq:local_update}, its centered counterpart satisfies
+\begin{align}
+ \Delta_{\mathrm{SC}}&=\E_q[A(G-\mu_q)]=\E_q[(A-\bar A)G]=\Delta-\bar A\mu_q, \label{eq:drift}\\
+ \bar A&=\alpha\KL(q\parallel p)-\KL(q\parallel t). \label{eq:mean_advantage}
+\end{align}
+The second line follows by averaging $A=\alpha\log(q/p)-\log(q/t)$.
+A constant shift of $A$ cancels in Eq.~\eqref{eq:drift}.
+For positive weights, the proof of Proposition~\ref{prop:sc_opd} applies with $A-\bar A$ in Eq.~\eqref{eq:logit_coordinate}, since a nonconstant advantage takes values on both sides of its mean under full support.
+If any weight is zero, the centered direction vanishes precisely when $A=\bar A$ on all positive-weight tokens.
+Per-sample normalization also matters. With $\psi$ from Appendix~\ref{app:per_token}, subtracting a constant $a$ shifts the centered direction by $-a\operatorname{Cov}_q(\psi,G)$.
+
+Exact importance sampling gives $\mu_q=\E_p[g]=0$.
+For a cap of $2$, use $\delta$ and $D$ from Appendix~\ref{sec:theory_is} and switch to logit coordinates, so $g(v)=e_v-p$.
+Then $\mu_q=Dp-\delta$ and the full correction obeys
+\begin{equation}
+\label{eq:sc_chain}
+ \|\Delta_{\mathrm{SC}}-\Delta\|_1=|\bar A|\,\|Dp-\delta\|_1
+ \le 2|\bar A|D\le4|\bar A|\KL(q\parallel p).
+\end{equation}
+For $p\ne q$ and $\alpha>0$, the mean advantage is positive if $t=q$ and negative if $\KL(q\parallel t)>\alpha\KL(q\parallel p)$.
+
+\subsection{An end token favored by the sampler}
+Let $E$ denote an end-of-sequence token and suppose the student has reduced its probability below the teacher's.
+If most draws from $q$ still end in $E$, subtracting the mean advantage can remove much of the signal to raise its logit.
+
+\begin{lemma}[Recovery of an end-token logit]
+\label{lem:eos_recovery}
+At a fixed prefix use the trainer advantage $A=\log(t/p)$ and $m(v)=\min(p(v),2q(v))$.
+Let $u_E$ and $c_E$ be the expected updates to logit $E$ without and with full-vocabulary centering.
+Under the support assumptions of Proposition~\ref{prop:sc_opd}, if $p(E)\le2q(E)$, then
+\begin{align}
+ c_E &= u_E-p(E)D\bar A
+      = p(E)\sum_v\bigl(m(v)+Dq(v)\bigr)\bigl(A(E)-A(v)\bigr), \label{eq:eos_pair}\\
+ |c_E| &\le 3p(E)(1-q(E))\max_v|A(E)-A(v)|. \label{eq:eos_bound}
+\end{align}
+For fixed $p,t$ with $p(E)<t(E)$, as $q(E)\to1$, $c_E\to0$ and $u_E\to p(E)(1-p(E))A(E)>0$.
+\end{lemma}
+
+\begin{proof}
+Since $m(E)=p(E)$, Eq.~\eqref{eq:logit_coordinate} gives $u_E=p(E)(A(E)-\sum_v m(v)A(v))$ and $\mu_q(E)=p(E)D$.
+Equation~\eqref{eq:drift} gives the first equality in Eq.~\eqref{eq:eos_pair}. The second follows from $\sum_v(m(v)+Dq(v))=1$.
+The $E$ summand vanishes, and $m(v)+Dq(v)\le3q(v)$ gives Eq.~\eqref{eq:eos_bound}.
+For $v\ne E$, $m(v)\to0$ as $q(E)\to1$, giving the limit of $u_E$.
+\end{proof}
+
+\paragraph{A selective intervention.}
+If we omit only the centering term on draws of $E$, the resulting logit direction $b_E$ satisfies
+\begin{equation}
+\label{eq:eos_mask}
+ b_E-u_E=-p(E)D\bigl(\bar A-q(E)A(E)\bigr)=-p(E)D\sum_{v\ne E}q(v)A(v).
+\end{equation}
+Hence $b_E-u_E\to0$ in the same limit. Independent random exclusion with probability $\gamma$ leaves a fraction $1-\gamma$ of the expected correction.
+At finite probabilities, a negative $\bar A$ and positive $D$ instead give $c_E>u_E$ under the lemma's assumptions.
+
+\subsection{Approximating the correction with the recorded head}
+\label{app:topk_tail}
+\label{app:sc_analysis}
+
+The centered runs record the sampler's top $K=128$ tokens $H$ and approximate the remaining probabilities on $T=\mathcal V\setminus H$ by a multiple of $p$~\citep{score_centering_2026}.
+For $p_T=p(T)$, $q_T=q(T)$ and a floor $\epsilon>0$, let $\rho=\max(q_T,\epsilon)/\max(p_T,\epsilon)$. TIS with cap $2$ uses $m=\min(p,2q)$ and $\lambda=\min(1,2\rho)$. Unit weights use $m=q$ and $\lambda=\rho$.
+Since $\E_p[g]=0$, we can write the tail contribution as $-\lambda\sum_{v\in H}p(v)g(v)$, giving
+\begin{equation}
+\label{eq:app_mu_hat}
+ \widehat\mu_q=\sum_{v\in H}\bigl(m(v)-\lambda p(v)\bigr)g(v).
+\end{equation}
+We detach these coefficients. With a fixed head and no gating, subtracting $a$ from $A$ changes the expected direction by $-a(\mu_q-\widehat\mu_q)$.
+For TIS with cap $2$, a nonempty tail and inactive floors, the logit error is bounded by $4q_T\|q(\cdot\mid T)-p(\cdot\mid T)\|_1$.
+Indeed, $m(v)$ is $2$-Lipschitz in $q(v)$ for fixed $p(v)$, and $\|e_v-p\|_1\le2$.
+
+For TIS with cap $2$ and $E\in H$ satisfying the lemma, $\widehat\mu_q(E)=p(E)\widehat D$, where $\widehat D=\sum_{v\in H}\delta(v)+(1-\lambda)p_T$.
+The differences from $u_E$ in Eqs.~\eqref{eq:eos_pair} and~\eqref{eq:eos_mask} use $\widehat D$ in place of $D$.
+In the pairwise sum in Eq.~\eqref{eq:eos_pair}, replacing $D$ by $\widehat D$ also requires adding $p(E)(D-\widehat D)A(E)$ because $\sum_v(m(v)+\widehat Dq(v))=1-D+\widehat D$.
+For normalized probabilities, $\lambda p_T=\min(p_T,2\max(q_T,\epsilon))\ge\sum_{v\in T}m(v)$.
+Consequently $0\le D-\widehat D\le\lambda p_T$ and the floor can leave a residual as $q(E)\to1$.
+These formulas use the same $q$ for the draw and the recorded head.
