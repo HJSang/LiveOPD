@@ -27,8 +27,8 @@ from miles.utils.external_utils import command_utils
 @dataclass
 class ScriptArgs(command_utils.ExecuteTrainConfig):
     run_id: str = field(default_factory=lambda: command_utils.create_run_id())
-    model_dir: str = "/root/models"
-    data_dir: str = "/root/datasets/tmax"
+    model_dir: str = "./models"
+    data_dir: str = "./data"
     megatron_path: str = "/root/Megatron-LM"
     model_name: str = "Qwen3.5-9B"
     megatron_model_type: str = "qwen3.5-9B"
@@ -45,9 +45,9 @@ class ScriptArgs(command_utils.ExecuteTrainConfig):
     defer_eval: bool = False
     samples_per_eval_prompt: int = 1
     eval_max_steps: int = 64
-    e2b_api_key_file: str = "/root/.config/e2b/api_key"
-    e2b_api_url: str = os.environ.get("E2B_API_URL", "")
-    e2b_sandbox_url: str = "http://sandbox-service-control-plane"
+    e2b_api_key_file: str = field(default_factory=lambda: os.environ.get("E2B_API_KEY_FILE", ""))
+    e2b_api_url: str = field(default_factory=lambda: os.environ.get("E2B_API_URL", ""))
+    e2b_sandbox_url: str = field(default_factory=lambda: os.environ.get("E2B_SANDBOX_URL", ""))
     extra_args: str = ""
 
     @property
@@ -72,7 +72,7 @@ def prepare(args: ScriptArgs):
         )
     if not (Path(args.model_dir) / args.model_name / "config.json").exists():
         U.exec_command_cpu(
-            f"hf download Qwen/{args.model_name} --local-dir {shlex.quote(args.model_dir)}/{args.model_name}"
+            f"hf download {shlex.quote(f'Qwen/{args.model_name}')} --local-dir {shlex.quote(f'{args.model_dir}/{args.model_name}')}"
         )
     U.convert_checkpoint(
         model_name=args.model_name,
@@ -109,7 +109,7 @@ def execute(args: ScriptArgs):
         "--custom-agent-function-path examples.experimental.tmax_score_centering.agent.run "
         "--custom-rm-path examples.experimental.tmax_score_centering.agent.reward_func "
         "--dynamic-sampling-filter-path miles.rollout.filter_hub.dynamic_sampling_filters.check_no_aborted "
-        "--tito-model qwen35 --use-session-server --session-server-workers 1 "
+        "--tito-model qwen35 --use-session-server v2 --session-server-workers 1 "
         f"--save-debug-rollout-data {args.run_dir}/rollouts/{{rollout_id}}.pt "
         f"--save-debug-trajectory-data {args.run_dir}/trajectories/{{rollout_id}}.jsonl "
     )
@@ -128,7 +128,7 @@ def execute(args: ScriptArgs):
         f"--eval-prompt-data terminal-bench@2.0 {shlex.quote(args.eval_prompt_data)} "
         f"--n-samples-per-eval-prompt {args.samples_per_eval_prompt} "
         "--eval-temperature 1 --eval-top-p 1 --eval-top-k -1 "
-        f"--eval-max-response-len {args.max_response_len} --eval-max-context-len {args.max_seq_len} "
+        f"--eval-max-response-len {args.max_response_len} "
     )
     if args.defer_eval:
         # Leaving eval_interval unset disables initial, periodic, and final eval.

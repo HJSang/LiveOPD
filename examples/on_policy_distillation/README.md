@@ -1,7 +1,7 @@
 # On-Policy Distillation Examples
 
 The canonical OPD documentation lives in
-[`docs/advanced/on-policy-distillation.md`](../../docs/advanced/on-policy-distillation.md).
+[`docs/advanced/on-policy-distillation.md`](https://github.com/radixark/miles/blob/main/docs/advanced/on-policy-distillation.md) (in upstream Miles).
 Keep the algorithm description, arguments, teacher-mode comparison, and
 Rethinking OPD top-k recipe there so we do not maintain two copies.
 

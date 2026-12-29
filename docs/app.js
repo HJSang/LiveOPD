@@ -24,9 +24,9 @@ const SPEEDUP_BARS = [
   { suite: "Math 7k", label: "Sync U=1", speed: 1.00, step: 112.9, wait: "76.5%", acc: "66.7%", color: "#94a3b8" },
   { suite: "Math 7k", label: "α=1 U=16", speed: 2.19, step: 51.5, wait: "47.7%", acc: "66.7%", color: "#2b6cb0" },
   { suite: "Math 7k", label: "α=1 U=4",  speed: 2.25, step: 50.2, wait: "47.4%", acc: "66.8%", color: "#1f7a6f" },
-  { suite: "Math 7k", label: "α=1.25",   speed: 2.12, step: 53.2, wait: "49.6%", acc: "67.0%", color: "#163e64" },
+  { suite: "Math 7k", label: "α=1.25 U=16", speed: 2.12, step: 53.2, wait: "49.6%", acc: "67.0%", color: "#163e64" },
   { suite: "Agents 64k", label: "Sync U=1", speed: 1.00, step: 573.9, wait: "93.9%", acc: "25.9%", color: "#94a3b8" },
-  { suite: "Agents 64k", label: "α=1 U=4",  speed: 6.31, step: 91.0,  wait: "62.2%", acc: "25.7%", color: "#1f7a6f" },
+  { suite: "Agents 64k", label: "α=1 U=4",  speed: 6.31, step: 91.0,  wait: "62.2%", acc: "25.6%", color: "#1f7a6f" },
   { suite: "Agents 64k", label: "α=1 U=16", speed: 6.06, step: 94.7,  wait: "63.7%", acc: "25.0%", color: "#2b6cb0" },
   { suite: "Agents 64k", label: "α=0 cen.", speed: 4.72, step: 121.6, wait: "75.2%", acc: "21.9%", color: "#d96b27" },
 ];
@@ -45,7 +45,7 @@ const TABLES = {
       { cells: ["Async α=0.50 / 0.75", "66.1 / 67.5%", "67.5 / 68.1% (67/75)", "71–73", "Hidden truncation bloat"] },
       { cls: "highlight", cells: ["Async α=1.0 (U=16)", "67.4% (29)", "66.7% (29)", "69.5", "Matches sync (2.19× on 8×H200)"] },
       { cls: "highlight", cells: ["Async α=1.0 (U=4)", "67.1% (20)", "66.8% (16)", "69.8", "Matches sync (2.25× on 8×H200)"] },
-      { cls: "highlight", cells: ["Async α=1.25 (U=16)", "66.6% (26)", "67.0% (18)", "70.3", "Lowest caps; default math (2.12×)"] },
+      { cls: "highlight", cells: ["Async α=1.25 (U=16)", "66.6% (26)", "67.0% (18)", "70.3", "Low caps (18 vs. 29 at α=1.0 U=16); default math (2.12×)"] },
       { cells: ["Async α=1.50 / 2.00", "66.4 / 67.0%", "66.6 / 67.4% (18/17)", "69–71", "Stable plateau through α=2.0"] },
       { cells: ["Async α=1.0, Rebuild / Cen.", "66.8 / 66.2%", "66.8 / 66.8% (16/18)", "69.9", "Parity with Retain α=1.0"] },
       { cells: ["Async PPO clip", "66.9% (19)", "66.6% (14)", "69.3", "Competitive on non-thinking math"] },
@@ -77,7 +77,7 @@ const TABLES = {
       { cells: ["Teacher (Qwen3.6-27B)", "44.2%", "—", "—", "Upper bound (310/701 valid)"] },
       { cells: ["Prior base (Qwen3.5-9B)", "20.1%", "—", "—", "Base student (142/705 valid)"] },
       { cells: ["Sync, α=1 (U=1)", "25.9%", "573.9", "1.00×", "93.9% barrier wait share"] },
-      { cls: "highlight", cells: ["Async α=1, U=4", "25.7%", "91.0", "6.31×", "Matches sync; 62.2% wait share"] },
+      { cls: "highlight", cells: ["Async α=1, U=4", "25.6%", "91.0", "6.31×", "Matches sync; 62.2% wait share"] },
       { cells: ["Async α=0, U=4 (unc.)", "27.3%", "—", "—", "Small U masks α=0 failure"] },
       { cls: "highlight", cells: ["Async α=1, U=16 (unc.)", "25.0%", "94.7", "6.06×", "Healthy at large sync gap"] },
       { cls: "danger", cells: ["Async α=0, U=16 (unc.)", "5.5%", "—", "—", "Collapses (−19.5 pp, 472× mismatch)"] },
@@ -103,15 +103,26 @@ const TABLES = {
       { cells: ["Teacher feedback", "MC teacher cache (64/prefix; also 1)", "Relabeled under current context c_i^t", "Strictly 1 scalar log t(y) / token"] },
       { cells: ["Extra replay / ckpts", "Reconstructs attention KV state", "Stale ckpts + aligned-token replay + refresh", "Zero extra passes, zero discards"] },
       { cells: ["KV cache policy", "Rebuild", "Not isolated", "Decoupled; Retain matches Rebuild at α=1"] },
-      { cells: ["Observed speedup", "1.6×–3.8× (math)", "1.46× (coding agents, lag=8)", "2.12×–2.25× (math), 6.06×–6.31× (64k TB2.1)"] },
+      { cells: ["Observed speedup", "1.6×–3.8× (math)", "1.46× (coding agents)", "2.12×–2.25× (math), 6.06×–6.31× (64k TB2.1)"] },
     ],
     note: "Under a frozen, deterministic, fixed-context teacher, f-OPD's supervision drift vanishes (their Remark A.6). LiveOPD is composable with f-OPD when teacher contexts mutate.",
   },
 };
 
 const tip = document.getElementById("tooltip");
-function showTip(evt, html) {
-  tip.innerHTML = html;
+function showTip(evt, title, rows) {
+  tip.textContent = "";
+  const strong = document.createElement("strong");
+  strong.textContent = title;
+  tip.appendChild(strong);
+  rows.forEach(([label, value, tail]) => {
+    tip.appendChild(document.createElement("br"));
+    if (label) tip.appendChild(document.createTextNode(label + ": "));
+    const b = document.createElement("b");
+    b.textContent = value;
+    tip.appendChild(b);
+    if (tail) tip.appendChild(document.createTextNode(tail));
+  });
   tip.style.display = "block";
   const pad = 14;
   const x = Math.min(window.innerWidth - tip.offsetWidth - pad, evt.clientX + 14);
@@ -144,7 +155,7 @@ function renderDriftChart(metric = "drift") {
     : [[-5, "1e-5"], [-4, "1e-4"], [-3, "1e-3"], [-2, "0.01"]];
   const color = isDrift ? "#d96b27" : "#2b6cb0";
 
-  const sx = (a) => m.l + (a / 2.0) * pw;
+  const sx = (a) => m.l + ((a + 0.1) / 2.2) * pw;
   const sy = (v) => m.t + ((yMax - Math.log10(v)) / (yMax - yMin)) * ph;
 
   // Quadrant shading
@@ -184,11 +195,13 @@ function renderDriftChart(metric = "drift") {
   DRIFT_DATA.forEach((p) => {
     const cx = sx(p.alpha), cy = sy(p[metric]);
     const c = el("circle", { cx, cy, r: 5.5, fill: p.alpha < 1 ? "#d96b27" : p.alpha === 1 ? "#2b6cb0" : "#1f7a6f", stroke: "#fff", "stroke-width": 1.8, style: "cursor:pointer" });
-    const html = `<strong>α = ${p.alpha.toFixed(2)}</strong> (${p.node})<br>
-      Med. drift: <b>${p.drift.toFixed(5)}</b><br>
-      Mean |corr|: <b>${p.corr.toFixed(6)}</b><br>
-      @279 acc: <b>${p.acc279.toFixed(2)}%</b> · caps: <b>${p.caps279}</b> (peak ${p.peakCaps})`;
-    c.addEventListener("mousemove", (e) => { c.setAttribute("r", 7.5); showTip(e, html); });
+    const title = `α = ${p.alpha.toFixed(2)} (${p.node})`;
+    const rows = [
+      ["Med. drift", p.drift.toFixed(5)],
+      ["Mean |corr|", p.corr.toFixed(6)],
+      ["@279 acc", `${p.acc279.toFixed(2)}%`, ` · caps: ${p.caps279} (peak ${p.peakCaps})`],
+    ];
+    c.addEventListener("mousemove", (e) => { c.setAttribute("r", 7.5); showTip(e, title, rows); });
     c.addEventListener("mouseleave", () => { c.setAttribute("r", 5.5); hideTip(); });
     svg.appendChild(c);
   });
@@ -219,8 +232,11 @@ function renderTrajChart() {
     svg.appendChild(el("path", { d, fill: "none", stroke: s.color, "stroke-width": 2.4, "stroke-dasharray": s.dash || "none" }));
     s.pts.forEach(([xi, acc, caps]) => {
       const c = el("circle", { cx: xPos[xi], cy: sy(acc), r: 5, fill: s.color, stroke: "#fff", "stroke-width": 1.6, style: "cursor:pointer" });
-      const html = `<strong>${s.name}</strong><br>${xLbl[xi]}: <b>${acc.toFixed(2)}%</b><br>32k eval caps: <b>${caps} / 3,600</b>`;
-      c.addEventListener("mousemove", (e) => { c.setAttribute("r", 7); showTip(e, html); });
+      const rows = [
+        [xLbl[xi], `${acc.toFixed(2)}%`],
+        ["32k eval caps", `${caps} / 3,600`],
+      ];
+      c.addEventListener("mousemove", (e) => { c.setAttribute("r", 7); showTip(e, s.name, rows); });
       c.addEventListener("mouseleave", () => { c.setAttribute("r", 5); hideTip(); });
       svg.appendChild(c);
     });
@@ -255,17 +271,18 @@ function renderSpeedupChart() {
 
   const positions = [100, 195, 290, 385, 555, 655, 755, 855];
   svg.appendChild(el("line", { x1: 470, x2: 470, y1: m.t - 6, y2: m.t + ph, stroke: "#94a3b8", "stroke-dasharray": "5 4", "stroke-width": 1.1 }));
-  svg.appendChild(el("text", { x: 242, y: 18, "text-anchor": "middle", fill: "#163e64", "font-size": 12.5, "font-weight": 700 }, "Math 7k (N2, 8×H200)"));
+  svg.appendChild(el("text", { x: 242, y: 18, "text-anchor": "middle", fill: "#163e64", "font-size": 12.5, "font-weight": 700 }, "Math 7k (timing: N2 8×H200; acc: mean)"));
   svg.appendChild(el("text", { x: 705, y: 18, "text-anchor": "middle", fill: "#163e64", "font-size": 12.5, "font-weight": 700 }, "Multi-Turn Agents 64k — TB2.1 (N1/N2/N3, 8×H200)"));
 
   SPEEDUP_BARS.forEach((b, i) => {
     const cx = positions[i], bw = 54, x = cx - bw / 2, y = sy(b.speed), h = m.t + ph - y;
     const rect = el("rect", { x, y, width: bw, height: h, rx: 5, fill: b.color, style: "cursor:pointer" });
-    const html = `<strong>${b.suite} · ${b.label}</strong><br>
-      Speedup: <b>${b.speed.toFixed(2)}×</b><br>
-      Step time: <b>${b.step.toFixed(1)} s</b> (wait ${b.wait})<br>
-      Accuracy: <b>${b.acc}</b>`;
-    rect.addEventListener("mousemove", (e) => { rect.setAttribute("opacity", "0.85"); showTip(e, html); });
+    const rows = [
+      ["Speedup", `${b.speed.toFixed(2)}×`],
+      ["Step time", `${b.step.toFixed(1)} s`, ` (wait ${b.wait})`],
+      ["Accuracy", b.acc],
+    ];
+    rect.addEventListener("mousemove", (e) => { rect.setAttribute("opacity", "0.85"); showTip(e, `${b.suite} · ${b.label}`, rows); });
     rect.addEventListener("mouseleave", () => { rect.setAttribute("opacity", "1"); hideTip(); });
     svg.appendChild(rect);
     svg.appendChild(el("text", { x: cx, y: y - 7, "text-anchor": "middle", fill: b.color === "#94a3b8" ? "#475569" : b.color, "font-size": 11.5, "font-weight": 800 }, `${b.speed.toFixed(2)}×`));
@@ -282,12 +299,27 @@ function renderTable(key) {
   const thead = document.getElementById("results-thead");
   const tbody = document.getElementById("results-tbody");
   const note = document.getElementById("results-note");
-  thead.innerHTML = "<tr>" + data.headers.map((h) => `<th>${h}</th>`).join("") + "</tr>";
-  tbody.innerHTML = data.rows.map((r) =>
-    `<tr class="${r.cls || ""}">` + r.cells.map((c, idx) =>
-      `<td class="${idx === r.cells.length - 1 ? "wrap" : ""}">${c}</td>`
-    ).join("") + "</tr>"
-  ).join("");
+  thead.textContent = "";
+  const headRow = document.createElement("tr");
+  data.headers.forEach((h) => {
+    const th = document.createElement("th");
+    th.textContent = h;
+    headRow.appendChild(th);
+  });
+  thead.appendChild(headRow);
+
+  tbody.textContent = "";
+  data.rows.forEach((r) => {
+    const tr = document.createElement("tr");
+    if (r.cls) tr.className = r.cls;
+    r.cells.forEach((c, idx) => {
+      const td = document.createElement("td");
+      if (idx === r.cells.length - 1) td.className = "wrap";
+      td.textContent = c;
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
   note.textContent = data.note;
 }
 
@@ -315,11 +347,37 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   const copyBtn = document.getElementById("copy-bibtex");
+  let copyTimer = null;
+  const setCopied = (msg) => {
+    copyBtn.textContent = msg;
+    if (copyTimer) clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => { copyBtn.textContent = "Copy"; copyTimer = null; }, 1800);
+  };
   copyBtn.addEventListener("click", () => {
     const text = document.getElementById("bibtex-content").textContent;
-    navigator.clipboard.writeText(text).then(() => {
-      copyBtn.textContent = "Copied!";
-      setTimeout(() => (copyBtn.textContent = "Copy"), 1800);
-    });
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(text).then(() => setCopied("Copied!")).catch(() => {
+        fallbackCopy(text) ? setCopied("Copied!") : setCopied("Copy failed");
+      });
+    } else {
+      fallbackCopy(text) ? setCopied("Copied!") : setCopied("Copy failed");
+    }
   });
 });
+
+function fallbackCopy(text) {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}

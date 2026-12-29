@@ -1,4 +1,4 @@
-"""Fully-async TMax-13K OPD launcher (Qwen3.8-27B -> Qwen3.5-4B / 9B) on 8x H200.
+"""Fully-async TMax-4K OPD launcher (Qwen3.6-27B -> Qwen3.5-4B / 9B) on 8x H200.
 
 Teacher runs outside Ray on GPU 7 (port 30100). GPUs 0-6 host Trainer + Rollout.
 """
@@ -51,7 +51,7 @@ class ScriptArgs(command_utils.ExecuteTrainConfig):
     learning_rate: float = 1e-5
     lr_decay_style: str = "constant"
     min_lr: float = 0.0
-    e2b_api_key_file: str = "/root/.config/e2b/api_key"
+    e2b_api_key_file: str = field(default_factory=lambda: os.environ.get("E2B_API_KEY_FILE", ""))
     e2b_api_url: str = field(default_factory=lambda: os.environ.get("E2B_API_URL", ""))
     e2b_sandbox_url: str = field(default_factory=lambda: os.environ.get("E2B_SANDBOX_URL", ""))
     wandb_project: str = "tmax-async-opd"
@@ -185,9 +185,10 @@ def execute(args: ScriptArgs):
         + ("--sglang-kv-cache-dtype fp8_e4m3 " if args.rollout_quant else "")
     )
     wandb_key = _valid_wandb_key() if args.use_wandb else ""
+    wandb_team_flag = f"--wandb-team {shlex.quote(args.wandb_team)} " if args.wandb_team else ""
     wandb_flags = (
-        f"--use-wandb --wandb-project {args.wandb_project} --wandb-team {args.wandb_team} "
-        f"--wandb-group {args.run_id} --wandb-always-use-train-step "
+        f"--use-wandb --wandb-project {shlex.quote(args.wandb_project)} {wandb_team_flag}"
+        f"--wandb-group {shlex.quote(args.run_id)} --wandb-always-use-train-step "
         if (args.use_wandb and wandb_key)
         else ""
     )
@@ -264,13 +265,23 @@ def execute(args: ScriptArgs):
 
 def _valid_wandb_key() -> str:
     """First W&B key (key file, then env) that authenticates; empty disables W&B (metrics stay in the run log)."""
-    import wandb
-
     candidates = []
-    if os.environ.get("WANDB_API_KEY_FILE") and os.path.exists(os.environ["WANDB_API_KEY_FILE"]):
-        candidates.append(open(os.environ["WANDB_API_KEY_FILE"]).read().strip())
+    key_file = os.environ.get("WANDB_API_KEY_FILE", "")
+    if key_file and os.path.exists(key_file):
+        try:
+            with open(key_file, encoding="utf-8") as f:
+                candidates.append(f.read().strip())
+        except OSError:
+            pass
     candidates.append(os.environ.get("WANDB_API_KEY", "").strip())
-    for key in filter(None, candidates):
+    keys = [key for key in candidates if key]
+    if not keys:
+        return ""
+    try:
+        import wandb
+    except ImportError:
+        return ""
+    for key in keys:
         try:
             if wandb.Api(api_key=key, timeout=30).viewer:
                 return key

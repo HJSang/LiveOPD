@@ -12,7 +12,7 @@ _TEMPLATE_LOCKS: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
 class TMaxE2BEnvironment(E2BEnvironment):
     async def start(self, force_build: bool):
-        # Harbor's existence check and build race (radixark/AgentENV#74).
+        # Serialize cold template builds to avoid Harbor's check-then-build race.
         async with _TEMPLATE_LOCKS[self._template_name]:
             if force_build:
                 await super().start(force_build=True)
@@ -31,6 +31,7 @@ class TMaxE2BEnvironment(E2BEnvironment):
         # Regular files prevent background services from keeping the RPC's pipes open.
         script = (
             "capture_dir=$(mktemp -d /tmp/tmax-exec.XXXXXXXX) || exit 1\n"
+            "trap 'rm -rf \"$capture_dir\"' EXIT\n"
             f'{command} </dev/null >"$capture_dir/stdout" 2>"$capture_dir/stderr"\n'
             "command_status=$?\n"
             'cat "$capture_dir/stdout"\n'

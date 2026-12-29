@@ -1,7 +1,7 @@
 # TMax score-centering baseline
 
-> **Read the docs:** [Harbor](../../../docs/user-guide/harbor.md) and
-> [score centering](../../../docs/examples/infra-features/score-centering.md).
+> **Read the docs:** [Harbor](https://github.com/radixark/miles/blob/main/docs/user-guide/harbor.md) and
+> [score centering](https://github.com/radixark/miles/blob/main/docs/examples/infra-features/score-centering.md) (in upstream Miles).
 
 This example runs Qwen3.5-9B with GRPO group-mean advantages and Miles'
 score-centering loss using top-128 rollout log probabilities. It uses fully
@@ -55,16 +55,15 @@ Use the ARM64 Miles image on GB300. Install the supported Harbor fork with uv
 uv pip install 'harbor[e2b] @ git+https://github.com/harbor-framework/harbor@harbor-miles-v0.20.0'
 ```
 
-Configure the internal sandbox service as described in the
-[sandbox-service skill](https://github.com/radixark/rdxa_skills/blob/main/plugins/rdxa-skills/skills/sandbox-service/SKILL.md).
-A GPU devbox needs tailnet connectivity. Verify the CPU golden round trip:
+Configure your E2B-compatible sandbox service by exporting `E2B_API_URL`,
+`E2B_SANDBOX_URL`, and `E2B_API_KEY_FILE`, then verify the CPU golden round trip:
 
 ```bash
 python scripts/sandbox_smoke/run.py --connector harbor --backend e2b
 ```
 
 The recipe's E2B environment serializes cold builds of the same template to
-avoid sibling HTTP 409s ([AgentENV #74](https://github.com/radixark/AgentENV/issues/74)).
+avoid sibling HTTP 409 check-then-build races.
 Sandbox creation stays concurrent after the image is ready. This guard is
 process-local and relies on this recipe's single rollout worker; it does not
 coordinate builds across independent training jobs.
@@ -86,7 +85,7 @@ command; W&B uses the node's existing credentials. Only the sandbox key file
 path is included in Ray's recorded runtime configuration.
 
 ```bash
-# Set these to the interface actually present inside the devbox.
+# Set these to the network interface present on your node.
 export NCCL_SOCKET_IFNAME=eth0 GLOO_SOCKET_IFNAME=eth0
 python -m examples.experimental.tmax_score_centering.run_qwen3_5_9b \
   --model-dir /data/models --data-dir /data/tmax --output-dir /data/runs
@@ -180,9 +179,9 @@ so training and evaluation at the same step do not overwrite each other:
 | Token columns for the Miles dashboard | `dashboard_columns/rollout_<step>.parquet`, `rollout_eval_<step>.parquet` |
 | Environment, agent, and verifier logs | `trials/<trial_id>/` |
 
-Evaluation files are created when an evaluation actually runs. Before releasing a devbox, archive
-these directories to persistent storage or download them locally. Devbox
-`/scratch` alone is not durable storage. Keep the run configuration and task
+Evaluation files are created when an evaluation actually runs. Before releasing an ephemeral compute node, archive
+these directories to persistent storage or download them locally. Local scratch
+storage alone is not durable. Keep the run configuration and task
 IDs alongside the archive so results can be matched to their checkpoint.
 
 ## Smoke settings and limits
@@ -212,9 +211,6 @@ reproduction, FP32 LM-head parity, large-concurrency throughput, or policy
 improvement from a few smoke updates. Restore the published budgets and tune
 concurrency only after validating the full data and gradient path.
 
-The full Terminal-Bench baseline has not completed. Sandbox command-connect
-failures and state-consistency observations were recorded in
-[AgentENV #75](https://github.com/radixark/AgentENV/issues/75). The issue was
-reported closed, but the service fix has not been validated with this recipe.
-Generic infrastructure retry and circuit-breaker handling remain follow-up
-work; a failed trial can still terminate the run.
+The full Terminal-Bench baseline has not completed. Generic infrastructure
+retry and circuit-breaker handling for sandbox command-connect failures remain
+follow-up work; a failed trial can still terminate the run.

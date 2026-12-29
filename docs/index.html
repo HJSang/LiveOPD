@@ -53,9 +53,9 @@
       <p class="figure-caption">
         <strong>Figure 1 | Keep the advantage live, not the KV cache.</strong>
         <strong>&alpha;</strong> blends the stale rollout student probability (&alpha;=0) with the live trainer probability (&alpha;=1) inside the advantage, and <strong>U</strong> is the number of optimizer steps between worker weight syncs.
-        <strong>(1)</strong> Shifting from stale to live cuts off-policy drift 569&times; on non-thinking math (4B&rarr;1.7B).
+        <strong>(1)</strong> Shifting from stale to live cuts off-policy drift 569&times; across &alpha;&isin;[0,2] on non-thinking math (4B&rarr;1.7B).
         <strong>(2)</strong> Rebuilding rollout KV caches after syncs still crashes mid-training and ends with 283 truncations at &alpha;=0; live &alpha;=1 stays flat near synchronous training.
-        <strong>(3)</strong> Retaining KV caches on 8&times;H200 GPUs runs 2.12&times;&ndash;2.25&times; faster on 7k math and 6.06&times;&ndash;6.31&times; faster on 64k multi-turn agents, avoiding uncentered &alpha;=0 collapse (5.5% accuracy at U=16).
+        <strong>(3)</strong> Retaining KV caches on 8&times;H200 GPUs runs 2.19&times;&ndash;2.25&times; faster on 7k math (2.12&times; at &alpha;=1.25) and 6.06&times;&ndash;6.31&times; faster on 64k multi-turn agents, avoiding uncentered &alpha;=0 collapse (5.5% accuracy at U=16).
       </p>
     </div>
 
@@ -228,11 +228,12 @@
     </div>
     <div class="code-box">
       <button type="button" class="copy-btn" id="copy-bibtex">Copy</button>
-      <pre id="bibtex-content">@article{sang2026liveopd,
-  title   = {LiveOPD: Advantage Freshness Governs Stability in Asynchronous On-Policy Distillation},
-  author  = {Sang, Hejian and Xu, Yuanda and Zhou, Zhengze and Zeng, Zhichen},
-  year    = {2026},
-  url     = {https://hjsang.github.io/LiveOPD/}
+      <pre id="bibtex-content">@misc{sang2026liveopd,
+  title        = {LiveOPD: Advantage Freshness Governs Stability in Asynchronous On-Policy Distillation},
+  author       = {Sang, Hejian and Xu, Yuanda and Zhou, Zhengze and Zeng, Zhichen},
+  year         = {2026},
+  howpublished = {arXiv preprint},
+  url          = {https://hjsang.github.io/LiveOPD/}
 }</pre>
     </div>
   </section>

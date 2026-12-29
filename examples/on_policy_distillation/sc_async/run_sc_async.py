@@ -14,6 +14,7 @@ usage:
     python examples/on_policy_distillation/sc_async/run_sc_async.py execute --arm sc --run-id sc-async
 """
 
+import shlex
 from dataclasses import dataclass
 from typing import Literal
 
@@ -61,8 +62,8 @@ _ARMS = {
 class ScriptArgs(command_utils.ExecuteTrainConfig):
     run_id: str = command_utils.create_run_id()
     arm: Literal["baseline", "sc"] = "sc"
-    model_dir: str = "/root/models"
-    data_dir: str = "/root/datasets"
+    model_dir: str = "./models"
+    data_dir: str = "./data"
     megatron_path: str = "/root/Megatron-LM"
     teacher_url: str = "http://127.0.0.1:30100/generate"
     num_rollout: int = 136
@@ -79,7 +80,8 @@ class ScriptArgs(command_utils.ExecuteTrainConfig):
 def prepare(args: ScriptArgs):
     U = args.create_backend()
     for repo in ("Qwen/Qwen3-1.7B", "Qwen/Qwen3-8B"):
-        U.exec_command_cpu(f"hf download {repo} --local-dir {args.model_dir}/{repo.split('/')[-1]}")
+        local_dir = f"{args.model_dir}/{repo.split('/')[-1]}"
+        U.exec_command_cpu(f"hf download {shlex.quote(repo)} --local-dir {shlex.quote(local_dir)}")
     U.hf_download_dataset("zhuzilin/dapo-math-17k", data_dir=args.data_dir)
     U.hf_download_dataset("zhuzilin/aime-2024", data_dir=args.data_dir)
     U.convert_checkpoint(

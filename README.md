@@ -51,7 +51,7 @@ Complete per-run CSVs, benchmark splits, drift quantiles, and `8×H200` breakdow
 ```bash
 python3 -m unittest tests/fast/test_liveopd_advantage.py -v
 ```
-Tests Eq. (1)–(3) exact KL-repulsion decomposition, Proposition 1 agreement uniqueness (including the two-token `+0.264` counterexample), Proposition 2 Lyapunov descent, and the TIS vs. $w=1$ centering residual.
+Tests Eq. (1) and Eq. (3) exact KL-repulsion decomposition, Proposition 1 agreement uniqueness (including the two-token `+0.264` counterexample), Proposition 2 Lyapunov descent, the TIS vs. $w=1$ centering residual, and input validation. Eq. (2) PyTorch loss tests (`liveopd_token_loss_torch`) run automatically when `torch` is installed.
 
 ### 2. Inspect / run the Miles-based score-centering & OPD tests (PyTorch environment)
 ```bash
@@ -62,11 +62,11 @@ python -m pytest \
 ```
 
 ### 3. Example launchers
-- **Math drift & async OPD:** [`examples/on_policy_distillation/sc_async/`](examples/on_policy_distillation/sc_async/) (`run_math_drift.py`, `run_sc_async.py`, `hooks.py`)
+- **Math drift & async OPD (legacy $\alpha \in \{0, 1\}$ baselines):** [`examples/on_policy_distillation/sc_async/`](examples/on_policy_distillation/sc_async/) (`run_math_drift.py` uses `--run-root`; `run_sc_async.py`, `hooks.py`)
 - **64k multi-turn Terminal-Bench 2.1 (`tmax-4k`):** [`examples/experimental/tmax_score_centering/`](examples/experimental/tmax_score_centering/) (`run_tmax_opd.py`, `opd_hooks.py`)
 - **Core loss & fused OPD hooks:** [`miles/backends/training_utils/loss/hub/opd.py`](miles/backends/training_utils/loss/hub/opd.py) and [`miles/backends/training_utils/loss/hub/score_centering_loss.py`](miles/backends/training_utils/loss/hub/score_centering_loss.py)
 
-Set environment variables (`E2B_API_URL`, `E2B_SANDBOX_URL`, `WANDB_API_KEY`, etc.) and pass `--model-dir`, `--data-dir`, and `--output-dir` explicitly when running on your cluster.
+Set environment variables (`E2B_API_URL`, `E2B_SANDBOX_URL`, `E2B_API_KEY_FILE`, `WANDB_API_KEY`, etc.) and pass `--model-dir`, `--data-dir`, and `--run-root` / `--output-dir` explicitly when running on your cluster.
 
 ---
 
@@ -92,11 +92,12 @@ See [`PROVENANCE.md`](PROVENANCE.md) for exact lineage and what is included vs. 
 ## Citation
 
 ```bibtex
-@article{sang2026liveopd,
-  title   = {LiveOPD: Advantage Freshness Governs Stability in Asynchronous On-Policy Distillation},
-  author  = {Sang, Hejian and Xu, Yuanda and Zhou, Zhengze and Zeng, Zhichen},
-  year    = {2026},
-  url     = {https://hjsang.github.io/LiveOPD/}
+@misc{sang2026liveopd,
+  title        = {LiveOPD: Advantage Freshness Governs Stability in Asynchronous On-Policy Distillation},
+  author       = {Sang, Hejian and Xu, Yuanda and Zhou, Zhengze and Zeng, Zhichen},
+  year         = {2026},
+  howpublished = {arXiv preprint},
+  url          = {https://hjsang.github.io/LiveOPD/}
 }
 ```
 

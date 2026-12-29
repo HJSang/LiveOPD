@@ -494,12 +494,17 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .badge-blue { background: var(--blue-bg); color: var(--blue); }
 
 /* BibTeX */
+section { scroll-margin-top: 64px; }
+button:focus-visible, a:focus-visible {
+  outline: 2px solid #2b6cb0;
+  outline-offset: 2px;
+}
 .code-box {
   position: relative;
   background: #0f172a;
   color: #e2e8f0;
   border-radius: 12px;
-  padding: 18px 20px;
+  padding: 18px 72px 18px 20px;
   font-family: var(--font-mono);
   font-size: 0.83rem;
   line-height: 1.55;
@@ -534,5 +539,8 @@ footer {
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .takeaway-grid, .regime-grid, .chart-grid, .recipe-grid { grid-template-columns: 1fr; }
   .card { padding: 18px; }
-  .nav-links { display: none; }
+  .nav-links { overflow-x: auto; white-space: nowrap; max-width: 100%; }
+}
+@media (max-width: 520px) {
+  .kpi-grid { grid-template-columns: 1fr; }
 }
